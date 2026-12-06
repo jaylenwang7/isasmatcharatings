@@ -42,6 +42,7 @@ SITE_URL=$(sed -n 's/.*"homepage": *"\([^"]*\)".*/\1/p' package.json)
 
 # GitHub disables scheduled workflows in public repos after 60 days without a
 # commit, and a disabled workflow doesn't run on push either, so check first.
+# keepalive.yml commits before then, so this should only catch a failed keepalive.
 STATE=$(gh api "repos/$REPO/actions/workflows/$WORKFLOW" --jq .state)
 if [[ "$STATE" != "active" ]]; then
   die "the $WORKFLOW workflow is $STATE, so nothing will deploy.

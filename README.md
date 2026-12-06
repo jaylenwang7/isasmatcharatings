@@ -8,7 +8,8 @@ Isa's matcha tier list, live at https://jaylenwang.com/isasmatcharatings/.
 2. The `Update Data and Deploy` workflow runs `scripts/fetch_data.py`, which reads the sheet, geocodes each address, and downloads and resizes each photo from Drive.
 3. The workflow builds the React app and deploys it to GitHub Pages.
 
-The workflow runs on every push to `main`, nightly at midnight UTC, and on every form submission once the Apps Script trigger below is set up.
+The workflow runs on every push to `main`, whenever Isa submits the form or edits the sheet (once the Apps Script trigger below is set up), and nightly as a backstop.
+The nightly run is scheduled for midnight UTC, but GitHub starts scheduled runs hours late.
 It can also be run by hand from the Actions tab.
 
 Reviews that can't be published (for example, an address that can't be geocoded and no lat/long) are listed in the workflow run's summary.
@@ -26,19 +27,25 @@ scripts/check-deploy.sh --refresh  # rebuild from the sheet now, without a commi
 It also stops early if GitHub has disabled the workflow, and prints the command to re-enable it.
 
 The repository must stay public: GitHub Pages only serves private repositories on paid plans.
-GitHub also turns off the nightly run after 60 days without a commit, which is why form submissions trigger deploys directly.
+GitHub turns off a public repo's workflows after 60 days without a commit, and then nothing deploys, not even pushes or form submissions.
+`.github/workflows/keepalive.yml` prevents that by pushing an empty commit after 45 quiet days, so pull before you push if the repo has been idle.
 
 ## Deploy on form submission
 
-`scripts/trigger-deploy.gs` starts the workflow whenever a form response arrives, so the site updates within a few minutes.
+`scripts/trigger-deploy.gs` starts the workflow whenever a form response arrives or the sheet is edited, so the site updates within a few minutes.
 To set it up:
 
 1. Create a fine-grained GitHub token at https://github.com/settings/personal-access-tokens with access to only this repository and the **Actions: Read and write** permission.
-2. In the response Google Sheet, open **Extensions > Apps Script** and paste in `scripts/trigger-deploy.gs`.
+2. In the response Google Sheet, open **Extensions > Apps Script** and replace the code with `scripts/trigger-deploy.gs`.
 3. In the Apps Script editor, open **Project Settings > Script Properties** and add a property named `GITHUB_TOKEN` with the token as its value.
-4. Select `installTrigger` in the toolbar, click **Run**, and approve the permissions prompt.
+4. Select `installTrigger` in the toolbar, click **Run**, and approve the permissions prompt with every box ticked. It replaces any earlier triggers.
+5. Select `triggerDeploy`, click **Run**, and check that a new run appears in the Actions tab.
 
-If the token expires, Apps Script emails a failure notice; create a new token and replace the `GITHUB_TOKEN` property.
+Apps Script emails you a summary of any failures:
+
+- **Authorization is required to perform that action:** Google dropped the script's permissions; run `installTrigger` again and approve.
+- **Returned code 401:** the token expired or was revoked; create a new one and replace the `GITHUB_TOKEN` property.
+- **Any other returned code:** the message says what GitHub refused; usually the token lacks **Actions: Read and write** on this repository, or the workflow was disabled (`gh workflow enable update-data.yml`).
 
 ## Secrets
 

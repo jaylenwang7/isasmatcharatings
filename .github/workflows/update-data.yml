@@ -3,15 +3,16 @@ on:
   push:
     branches: [ main ]  # Triggers on push to main branch
   schedule:
-    - cron: '0 0 * * *'  # Runs daily at midnight UTC, to pick up edits made directly in the sheet
-  workflow_dispatch:      # Manual runs, and form submissions via scripts/trigger-deploy.gs
+    - cron: '0 0 * * *'  # Daily at midnight UTC (GitHub starts it hours late), a backstop for any deploy request the sheet didn't send
+  workflow_dispatch:      # Manual runs, and form submissions and sheet edits via scripts/trigger-deploy.gs
 
 permissions:
   contents: read
   pages: write
   id-token: write
 
-# Queue runs instead of overlapping them, so back-to-back form submissions don't race each other's deploys
+# Queue runs instead of overlapping them, so back-to-back submissions and edits don't race each other's deploys.
+# GitHub keeps only the newest waiting run, so a burst of edits deploys at most twice
 concurrency:
   group: pages
   cancel-in-progress: false
