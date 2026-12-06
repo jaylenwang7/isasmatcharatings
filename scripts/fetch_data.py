@@ -58,6 +58,11 @@ METRO_AREAS = {
     'Redmond': 'Seattle',
 }
 
+# US states filed under one name in the city filter, whatever the city
+STATE_AREAS = {
+    'HI': 'Hawaii',
+}
+
 def get_field(record: Dict, column: str) -> str:
     """
     Read a sheet cell as a stripped string (gspread returns numbers for numeric-looking cells)
@@ -320,8 +325,10 @@ def parse_city(address: str) -> Optional[str]:
     if len(parts) < 2:
         return None
 
-    if re.fullmatch(r'[A-Z]{2} \d{5}(-\d{4})?', parts[-1]):
+    if us := re.fullmatch(r'([A-Z]{2}) \d{5}(-\d{4})?', parts[-1]):
         # US: "..., City, ST 12345"
+        if us.group(1) in STATE_AREAS:
+            return STATE_AREAS[us.group(1)]
         city = parts[-2]
     elif parts[0] == 'Japan':
         # Japan, largest unit first: "Japan, 〒104-0061 Tokyo, Chuo City, ..."

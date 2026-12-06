@@ -18,6 +18,10 @@ import fetch_data as fd
     ('1234 Main St, Austin, TX 78701-1234', 'Austin'),
     ('Sturegatan 8, 114 35 Stockholm, Sweden', 'Stockholm'),
     ('Japan, 〒104-0061 Tokyo, Chuo City, Ginza, 6 Chome−9−5 ギンザコマツ東館 12F', 'Tokyo'),
+    # Every Hawaii review is filed under Hawaii, even without a comma before the city
+    ('1455 S Kihei Rd, Kihei, HI 96753', 'Hawaii'),
+    ('3750 Wailea Alanui Dr, Wailea, HI 96753', 'Hawaii'),
+    ('Kūhiō Ave. #143 Honolulu, HI 96815', 'Hawaii'),
 ])
 def test_parse_city(address, city):
     assert fd.parse_city(address) == city
