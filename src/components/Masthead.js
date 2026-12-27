@@ -1,10 +1,10 @@
-import { newestPlace } from '../lib/places';
+import { farthestCity, HOME_CITY, newestPlace } from '../lib/places';
 import MatchaCup from './MatchaCup';
 import './Masthead.css';
 
 export default function Masthead({ places, hrefFor, onOpen }) {
   const newest = places?.length ? newestPlace(places) : null;
-  const cityCount = new Set(places?.map((place) => place.city).filter(Boolean)).size;
+  const farthest = newest && farthestCity(places);
 
   return (
     <header className="masthead">
@@ -15,7 +15,7 @@ export default function Masthead({ places, hrefFor, onOpen }) {
         {newest && (
           <>
             {' '}
-            {places.length} so far{cityCount > 1 && `, across ${cityCount} cities`}. Newest:{' '}
+            {places.length} so far{farthest && `, from ${HOME_CITY} to ${farthest}`}. Newest:{' '}
             <a
               href={hrefFor(newest)}
               onClick={(event) => {
@@ -23,7 +23,7 @@ export default function Masthead({ places, hrefFor, onOpen }) {
                 onOpen(newest);
               }}
             >
-              {newest.name}
+              {newest.shortName}
             </a>
             {newest.city && ` in ${newest.city}`}.
           </>

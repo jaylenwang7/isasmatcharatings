@@ -45,7 +45,14 @@
     var(--shadow-raised);
 }
 
+.page__map-missing {
+  margin: 0;
+  padding: 24px;
+  color: var(--ink-soft);
+}
+
 .message {
+  margin-bottom: 6px;
   padding: 32px 24px;
   border-radius: var(--radius);
   background: var(--paper);

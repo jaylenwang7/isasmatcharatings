@@ -5,7 +5,16 @@ import { useCallback, useEffect, useState } from 'react';
 
 export function parseHash(hash) {
   const [view, slug] = hash.replace(/^#\/?/, '').split('/');
-  return { view: view === 'map' ? 'map' : 'list', slug: slug ? decodeURIComponent(slug) : null };
+  return { view: view === 'map' ? 'map' : 'list', slug: slug ? decode(slug) : null };
+}
+
+// A mangled link ("#/list/100%") should open the list, not crash the page
+function decode(slug) {
+  try {
+    return decodeURIComponent(slug);
+  } catch {
+    return null;
+  }
 }
 
 export function formatHash({ view, slug }) {

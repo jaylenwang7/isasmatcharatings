@@ -1,12 +1,13 @@
-/* Design tokens. Fonts load in public/index.html */
+/* Design tokens. The fonts are in public/fonts, declared in public/index.html */
 :root {
-  color-scheme: light;
+  /* "only" keeps phone browsers from darkening the page themselves, which muddies the photos */
+  color-scheme: only light;
 
   --milk: #f3f5ec;
   --paper: #ffffff;
   --ink: #1f2b1d;
   --ink-soft: #586453;
-  --ink-faint: #848f7e;
+  --ink-faint: #677162;
   --line: #e0e5d6;
   --line-strong: #cfd6c3;
   /* Isa's pen: strawberry, for the strawberry matcha lattes at the top of the list */
@@ -119,9 +120,19 @@ body {
   -webkit-text-size-adjust: 100%;
 }
 
+/* Taps get their own feedback, not the browser's blue flash */
+a,
+button {
+  -webkit-tap-highlight-color: transparent;
+}
+
 img {
   display: block;
   max-width: 100%;
+}
+
+::selection {
+  background: #f8d5db;
 }
 
 .visually-hidden {

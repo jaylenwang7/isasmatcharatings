@@ -1,6 +1,6 @@
 """
 Check that the live site is up and complete: the page loads, the reviews load, and every photo,
-thumbnail, and icon they point to is there. Exits non-zero on any problem, so the daily
+thumbnail, icon, and font they point to is there. Exits non-zero on any problem, so the daily
 .github/workflows/check-live-site.yml run fails and GitHub emails about it.
 
 Usage: python scripts/check_live_site.py [site URL]   (defaults to "homepage" in package.json)
@@ -15,6 +15,8 @@ from pathlib import Path
 
 USER_AGENT = 'IsasMatchaTierList-check/1.0'
 ICONS = ['og-image.png', 'favicon.ico', 'icon.svg', 'apple-touch-icon.png']
+FONTS = [f'fonts/{name}-latin.woff2' for name in (
+    'dela-gothic-one', 'nanum-pen-script', 'zen-kaku-gothic-new-400', 'zen-kaku-gothic-new-500', 'zen-kaku-gothic-new-700')]
 
 
 def site_url() -> str:
@@ -63,7 +65,7 @@ def main() -> int:
         problems.append(f"places.json didn't load: {e}")
         places = []
 
-    files = sorted({p[key] for p in places for key in ('imagePath', 'thumbPath') if p.get(key)} | set(ICONS))
+    files = sorted({p[key] for p in places for key in ('imagePath', 'thumbPath') if p.get(key)} | set(ICONS + FONTS))
     with ThreadPoolExecutor(max_workers=8) as pool:
         statuses = dict(zip(files, pool.map(lambda path: status_of(base + path), files)))
     problems += [f"{path} returned {status or 'no response'}" for path, status in statuses.items() if status != 200]

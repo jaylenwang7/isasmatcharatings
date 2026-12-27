@@ -46,3 +46,17 @@
 .grade--perfect .grade__circle path {
   animation-duration: 1100ms;
 }
+
+.grade--small {
+  width: 30px;
+  height: 25px;
+}
+
+.grade--small .grade__mark {
+  font-size: 22px;
+  transform: rotate(-6deg) translateY(1px);
+}
+
+.grade--small .grade__circle {
+  stroke-width: 1.5px;
+}

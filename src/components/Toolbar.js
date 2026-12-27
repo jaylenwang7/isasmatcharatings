@@ -10,10 +10,12 @@ const FEATURED_COUNT = 2;
 
 export default function Toolbar({ cities, total, city, onCityChange, query, onQueryChange }) {
   const [expanded, setExpanded] = useState(false);
-  const minor = cities.filter(({ count }) => count < FEATURED_COUNT);
+  const minor = cities.filter(({ reviews }) => reviews < FEATURED_COUNT);
   const collapse = !expanded && minor.length > 2 && minor.length < cities.length;
-  const shown = collapse ? cities.filter(({ name, count }) => count >= FEATURED_COUNT || name === city) : cities;
-  const hiddenCount = cities.length - shown.length;
+  // A search shows every city it finds something in
+  const isShown = ({ name, reviews, count }) => reviews >= FEATURED_COUNT || name === city || (query && count > 0);
+  const shown = collapse ? cities.filter(isShown) : cities;
+  const hiddenCount = query ? 0 : cities.length - shown.length;
 
   // On phones the cities scroll sideways; a city picked on the map should scroll into view
   const citiesRef = useRef(null);
@@ -64,7 +66,7 @@ export default function Toolbar({ cities, total, city, onCityChange, query, onQu
               {hiddenCount} more
             </button>
           )}
-          {expanded && (
+          {expanded && !query && (
             <button type="button" className="city city--more" onClick={() => setExpanded(false)}>
               Fewer
             </button>
@@ -77,7 +79,7 @@ export default function Toolbar({ cities, total, city, onCityChange, query, onQu
 
 function CityButton({ label, count, icon, pressed, onClick }) {
   return (
-    <button type="button" className="city" aria-pressed={pressed} onClick={onClick}>
+    <button type="button" className={`city${count ? '' : ' city--none'}`} aria-pressed={pressed} onClick={onClick}>
       {icon}
       {label}
       <span className="city__count">{count}</span>

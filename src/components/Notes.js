@@ -22,13 +22,33 @@ function parseBlocks(text) {
   return blocks;
 }
 
-function Inline({ text }) {
+function Inline({ text, mentions, renderMention }) {
   return text.split(/(\*[^\s*](?:[^*]*[^\s*])?\*)/).map((part, index) =>
-    index % 2 ? <em key={index}>{part.slice(1, -1)}</em> : part
+    index % 2 ? (
+      <em key={index}>{part.slice(1, -1)}</em>
+    ) : (
+      <Mentions key={index} text={part} mentions={mentions} renderMention={renderMention} />
+    )
   );
 }
 
-export default function Notes({ text }) {
+// Other reviewed places Isa names in her notes (see findMentions in lib/links.js)
+function Mentions({ text, mentions, renderMention }) {
+  const mention = mentions.find((each) => text.includes(each.text));
+  if (!mention) return text;
+  const start = text.indexOf(mention.text);
+  const rest = mentions.filter((each) => each !== mention);
+  return (
+    <>
+      <Mentions text={text.slice(0, start)} mentions={rest} renderMention={renderMention} />
+      {renderMention(mention)}
+      <Mentions text={text.slice(start + mention.text.length)} mentions={rest} renderMention={renderMention} />
+    </>
+  );
+}
+
+export default function Notes({ text, mentions = [], renderMention }) {
+  const inline = { mentions, renderMention };
   return (
     <div className="notes">
       {parseBlocks(text).map((block, index) =>
@@ -36,13 +56,13 @@ export default function Notes({ text }) {
           <ul key={index}>
             {block.items.map((item, itemIndex) => (
               <li key={itemIndex}>
-                <Inline text={item.trim()} />
+                <Inline text={item.trim()} {...inline} />
               </li>
             ))}
           </ul>
         ) : (
           <p key={index}>
-            <Inline text={block.text} />
+            <Inline text={block.text} {...inline} />
           </p>
         )
       )}

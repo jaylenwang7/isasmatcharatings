@@ -110,13 +110,18 @@ def extract_file_id(url: str) -> Optional[str]:
 
 def resize_image(source, dest: Path, max_size: int = MAX_IMAGE_SIZE, quality: int = 82) -> Tuple[int, int]:
     """
-    Shrink a full-size phone photo to a web-friendly JPEG, returning its new (width, height)
+    Shrink a full-size phone photo to a web-friendly JPEG, or a WebP when dest ends in .webp, returning
+    its new (width, height). Re-encoding also drops the photo's metadata, such as where it was taken
     """
     with Image.open(source) as img:
         # Phone photos store their rotation in EXIF, which re-encoding drops, so apply it first
         img = ImageOps.exif_transpose(img)
         img.thumbnail((max_size, max_size))
-        img.convert('RGB').save(dest, 'JPEG', quality=quality, optimize=True, progressive=True)
+        img = img.convert('RGB')
+        if dest.suffix == '.webp':
+            img.save(dest, 'WEBP', quality=quality, method=6)
+        else:
+            img.save(dest, 'JPEG', quality=quality, optimize=True, progressive=True)
         return img.size
 
 def download_and_save_image(service, file_id: str, place_name: str) -> Optional[Dict]:
@@ -161,8 +166,9 @@ def download_and_save_image(service, file_id: str, place_name: str) -> Optional[
         with Image.open(cached_path) as img:
             width, height = img.size
 
-        # Made from the cached photo each run, since that's quick and needs no download
-        thumb_filename = filename.replace('.jpg', '-thumb.jpg')
+        # Made from the cached photo each run, since that's quick and needs no download. WebP is about a
+        # third smaller than JPEG at the same quality
+        thumb_filename = filename.replace('.jpg', '-thumb.webp')
         resize_image(cached_path, images_dir / thumb_filename, THUMB_SIZE, quality=78)
 
         return {
@@ -502,6 +508,13 @@ def report_warnings(title: str, heading: str, messages: List[str]):
             f.write(f"### {heading}\n\n")
             f.write(''.join(f"- {message}\n" for message in messages))
 
+def describe_missing_pin(row: int, name: str, address: str) -> str:
+    """
+    Say why a review has no pin, and what to fill in to give it one
+    """
+    reason = f"couldn't find '{address}'" if address else 'it has no address'
+    return f"Row {row} ({name}): {reason}. Fill in 'Lat/Long from Google Maps' to give it a pin"
+
 def report_skipped_rows(errors: List[str]):
     report_warnings('Skipped a review', 'Reviews skipped (not on the site)', errors)
 
@@ -546,6 +559,7 @@ def fetch_and_process_data():
     records = sheet.get_all_records()
     processed_places = []
     errors = []
+    not_on_map = []
     
     # Track which images we've already downloaded
     processed_images = set()
@@ -582,11 +596,7 @@ def fetch_and_process_data():
             else:
                 coordinates = None
             
-            # If we still don't have coordinates, log an error and skip
-            if not coordinates:
-                raise ValueError("Could not determine coordinates from input")
-
-            lat, lng = coordinates
+            lat, lng = coordinates or (None, None)
 
             tier_rating = parse_tier(get_field(record, 'Tier Rating'), get_field(record, 'Add a plus (e.g., B+)'))
 
@@ -610,7 +620,9 @@ def fetch_and_process_data():
                 else:
                     print(f"Could not extract valid file ID from URL for {place_name}: {image_url}")
 
-            city = (parse_city(address) if address else None) or lookup_country(lat, lng, countries_cache)
+            city = parse_city(address) if address else None
+            if not city and coordinates:
+                city = lookup_country(lat, lng, countries_cache)
             reviewed = parse_timestamp(get_field(record, 'Timestamp'))
             entered_cell = get_field(record, 'When did you go?')
             entered = parse_entered_date(entered_cell)
@@ -650,6 +662,8 @@ def fetch_and_process_data():
                 processed_place['address'] = address
 
             processed_places.append(processed_place)
+            if not coordinates:
+                not_on_map.append(describe_missing_pin(idx + 2, place_name, address))
             print(f"Successfully processed {place_name}")
 
         except Exception as e:
@@ -668,6 +682,9 @@ def fetch_and_process_data():
         for error in errors:
             print(f"- {error}")
         report_skipped_rows(errors)
+
+    if not_on_map:
+        report_warnings('Not on the map', 'Reviews in the list but not on the map', not_on_map)
 
     report_undated_reviews(dated_by_submission)
 

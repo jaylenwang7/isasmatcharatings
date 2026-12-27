@@ -93,3 +93,7 @@ describe('useHashRoute', () => {
     expect(rendered.current.route).toEqual({ view: 'map', slug: 'haan-coffee' });
   });
 });
+
+it('opens the list for a mangled link', () => {
+  expect(parseHash('#/list/100%')).toEqual({ view: 'list', slug: null });
+});

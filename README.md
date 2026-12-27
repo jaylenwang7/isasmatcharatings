@@ -12,11 +12,12 @@ The workflow runs on every push to `main`, whenever Isa submits the form or edit
 The nightly run is scheduled for midnight UTC, but GitHub starts scheduled runs hours late.
 It can also be run by hand from the Actions tab.
 
-Reviews that can't be published (for example, an address that can't be geocoded and no lat/long) are listed in the workflow run's summary.
+Reviews that can't be published (for example, a tier that isn't S to F) are listed in the workflow run's summary.
+So are reviews that are in the list but not on the map, because their address couldn't be found; filling in the sheet's lat/long column gives them a pin.
 
 ## Deploy and check
 
-`scripts/check-deploy.sh` watches the deploy and then confirms the live site is serving reviews, listing any reviews the run skipped:
+`scripts/check-deploy.sh` watches the deploy and then confirms the live site is serving reviews, listing any reviews the run skipped or couldn't put on the map:
 
 ```sh
 scripts/check-deploy.sh            # watch the run for the current commit
@@ -60,11 +61,11 @@ Every deploy runs these first, and a failure stops the deploy, leaving the live 
 
 - `pytest scripts` tests the data pipeline's parsing (cities, tiers, timestamps, coordinates, photo resizing). Install with `pip install -r scripts/requirements-dev.txt`.
 - `npm test` tests the site's data handling, links, and notes formatting.
-- `npm run build` fails if the JavaScript grows past its size budget (`scripts/check-bundle-size.js`).
+- `npm run build` fails if the JavaScript grows past its size budget (`scripts/check-bundle-size.js`), then puts a short version of the list into the page so it shows right away (`scripts/prepare-page.js`).
 
 `fetch_data.py` also stops if the sheet loses its `Place Name` or `Tier Rating` column, and warns in the run summary if another column is missing or a field is suddenly empty on most reviews, which usually means a form question was renamed.
 
-`.github/workflows/check-live-site.yml` runs `scripts/check_live_site.py` daily, checking that the live site serves its reviews and every photo; a failed run emails you.
+`.github/workflows/check-live-site.yml` runs `scripts/check_live_site.py` daily, checking that the live site serves its reviews, fonts, and every photo; a failed run emails you.
 Run it yourself any time with `python3 scripts/check_live_site.py`.
 
 ## Local development

@@ -11,9 +11,51 @@
   overflow: clip;
 }
 
+/* The label is also a button that shows its tier on the map */
 .tier__label {
+  position: relative;
   background: var(--tier);
   color: var(--on-tier);
+}
+
+.tier__pick {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.tier__pick:focus-visible {
+  outline: 2px solid var(--on-tier);
+  outline-offset: -5px;
+}
+
+.tier__map-icon {
+  position: absolute;
+  top: 18px;
+  right: 14px;
+  opacity: 0.55;
+  transition: opacity 120ms ease-out;
+}
+
+.tier__label:hover .tier__map-icon,
+.tier__label:has(.tier__pick[aria-pressed='true']) .tier__map-icon {
+  opacity: 1;
+}
+
+/* While its tier is picked, the letter is circled in the same hand as the words below it */
+.tier__ring {
+  position: absolute;
+  inset: -9px -13px -10px;
+  width: calc(100% + 26px);
+  height: calc(100% + 19px);
+  stroke-width: 2.4px;
+}
+
+.tier__ring.pen-mark path {
+  stroke: currentColor;
 }
 
 /* The label stays in view while scrolling through a long tier */
@@ -24,6 +66,8 @@
 }
 
 .tier__letter {
+  position: relative;
+  width: fit-content;
   margin: 0;
   font-family: var(--font-display);
   font-size: 52px;
@@ -92,6 +136,25 @@
   width: 56%;
   height: 64%;
   transform: rotate(6deg);
+}
+
+/* Photos fade in over the tier's wash when they arrive (Photo.js) */
+.photo {
+  opacity: 0;
+}
+
+.photo--ready {
+  opacity: 1;
+}
+
+.photo--fades {
+  transition: opacity 260ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .photo--fades {
+    transition: none;
+  }
 }
 
 /* The open review's photo is boxed in Isa's pen, under the plus grade's scrap */
@@ -173,13 +236,24 @@
     padding: 10px 14px;
   }
 
+  /* One width, so the descriptions line up from tier to tier */
   .tier__letter {
+    flex: none;
+    width: 32px;
     font-size: 32px;
+  }
+
+  .tier__map-icon {
+    position: static;
+    flex: none;
+    margin-left: auto;
+    opacity: 0.8;
   }
 
   .tier__description {
     margin: 0;
     font-size: 19px;
+    text-wrap: balance;
   }
 
   .tier__body {

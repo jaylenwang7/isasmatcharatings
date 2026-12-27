@@ -53,6 +53,12 @@
   text-underline-offset: 4px;
 }
 
+/* Nothing here matches the search */
+.city--none {
+  color: var(--ink-faint);
+  opacity: 0.6;
+}
+
 .city:hover,
 .city[aria-pressed='true'] {
   color: var(--ink);

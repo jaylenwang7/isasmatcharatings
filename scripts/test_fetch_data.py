@@ -175,6 +175,28 @@ def test_resize_image_applies_rotation_and_shrinks(tmp_path):
         assert thumb.size == (240, 480)
 
 
+@pytest.mark.parametrize('name, kind', [('photo.jpg', 'JPEG'), ('thumb.webp', 'WEBP')])
+def test_resize_image_drops_where_the_photo_was_taken(tmp_path, name, kind):
+    source = tmp_path / 'phone.jpg'
+    exif = Image.Exif()
+    exif[0x010F] = 'Apple'
+    exif.get_ifd(0x8825)[1] = 'N'
+    exif.get_ifd(0x8825)[2] = (40.0, 26.0, 46.0)
+    Image.new('RGB', (2000, 1000), 'green').save(source, exif=exif)
+    with Image.open(source) as original:
+        assert original.getexif().get_ifd(0x8825)
+
+    fd.resize_image(source, tmp_path / name)
+    with Image.open(tmp_path / name) as resized:
+        assert resized.format == kind
+        assert not resized.getexif()
+
+
+def test_describe_missing_pin():
+    assert "'1 Nowhere Rd'" in fd.describe_missing_pin(12, 'Lost Cafe', '1 Nowhere Rd')
+    assert 'no address' in fd.describe_missing_pin(12, 'Lost Cafe', '')
+
+
 def test_check_columns():
     headers = ['Timestamp', 'Place Name', 'Tier Rating', 'Notes']
     missing_required, missing_optional = fd.check_columns(headers)

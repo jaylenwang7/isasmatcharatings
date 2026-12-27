@@ -28,6 +28,8 @@
 }
 
 .masthead__intro a {
+  /* Moves to the next line whole instead of splitting the name */
+  display: inline-block;
   color: var(--ink);
   font-weight: 500;
   text-decoration-color: var(--pen);

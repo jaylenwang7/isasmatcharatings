@@ -1,5 +1,5 @@
 .colophon {
-  max-width: 58ch;
+  max-width: 72ch;
   padding: 32px 0 16px;
   font-size: 14px;
   line-height: 1.6;
@@ -8,6 +8,7 @@
 
 .colophon p {
   margin: 0;
+  text-wrap: pretty;
 }
 
 .colophon .colophon__updated {

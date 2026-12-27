@@ -1,19 +1,41 @@
+import { hasPin } from '../lib/places';
 import { TIERS } from '../tiers';
+import { MapIcon } from './Icons';
 import MatchaCup from './MatchaCup';
-import { PenBox } from './PenMarks';
+import { PenBox, PenCircle } from './PenMarks';
+import Photo from './Photo';
 import './TierBoard.css';
 
 // The tier list: one row per tier, best first. Each row's colored label holds the tier's
-// letter and what Isa means by it, and a photo tile for each review follows
-// onHoverPlace reports the tile under the mouse, so the map can light up its bead
-export default function TierBoard({ places, selectedSlug, hrefFor, onOpen, showCity, hideEmpty, onHoverPlace }) {
+// letter and what Isa means by it, and a photo tile for each review follows.
+// onHoverPlace reports the tile under the mouse, so the map can light up its bead. Clicking a tier's
+// label shows that tier on the map (onPickTier): beside the map it's a toggle, circled while picked, and
+// on phones, where the map is a separate view, it opens the map
+export default function TierBoard({
+  places,
+  selectedSlug,
+  hrefFor,
+  onOpen,
+  showCity,
+  hideEmpty,
+  onHoverPlace,
+  pickedTiers,
+  onPickTier,
+  mapShowing,
+}) {
   return (
     <div className="board">
       {TIERS.map((tier) => {
         const tierPlaces = places.filter((place) => place.tier === tier.letter);
         if (hideEmpty && !tierPlaces.length) return null;
         return (
-          <TierRow key={tier.letter} tier={tier}>
+          <TierRow
+            key={tier.letter}
+            tier={tier}
+            picked={mapShowing && pickedTiers.includes(tier.letter)}
+            toggles={mapShowing}
+            onPick={tierPlaces.some(hasPin) ? () => onPickTier(tier.letter) : null}
+          >
             {tierPlaces.length ? (
               <ul className="tier__places">
                 {tierPlaces.map((place) => (
@@ -39,7 +61,8 @@ export default function TierBoard({ places, selectedSlug, hrefFor, onOpen, showC
   );
 }
 
-function TierRow({ tier, children }) {
+function TierRow({ tier, picked, toggles, onPick, children }) {
+  const label = `Show ${tier.letter} tier on the map`;
   return (
     <section className="tier" data-tier={tier.letter} aria-labelledby={`tier-${tier.letter}`}>
       <div className="tier__label">
@@ -47,9 +70,22 @@ function TierRow({ tier, children }) {
           <h2 className="tier__letter" id={`tier-${tier.letter}`}>
             <span className="visually-hidden">Tier </span>
             {tier.letter}
+            {picked && <PenCircle className="tier__ring" />}
           </h2>
           <p className="tier__description">{tier.description}</p>
+          {onPick && <MapIcon size={18} className="tier__map-icon" />}
         </div>
+        {/* Covers the label, so all of it is the button while the heading stays a heading */}
+        {onPick && (
+          <button
+            type="button"
+            className="tier__pick"
+            aria-pressed={toggles ? !!picked : undefined}
+            aria-label={label}
+            title={picked ? undefined : label}
+            onClick={onPick}
+          />
+        )}
       </div>
       <div className="tier__body">{children}</div>
     </section>
@@ -67,6 +103,7 @@ function PlaceTile({ place, href, selected, showCity, onOpen, onHover }) {
   return (
     <a
       className="tile"
+      data-slug={place.slug}
       href={href}
       onClick={handleClick}
       aria-current={selected ? 'true' : undefined}
@@ -76,9 +113,9 @@ function PlaceTile({ place, href, selected, showCity, onOpen, onHover }) {
     >
       <span className="tile__photo">
         {place.thumb ? (
-          <img src={place.thumb} alt="" loading="lazy" decoding="async" />
+          <Photo src={place.thumb} />
         ) : (
-          <MatchaCup className="tile__no-photo" />
+          <MatchaCup className="tile__no-photo" strawberry={place.strawberry} />
         )}
         {selected && <PenBox className="tile__box" />}
         {place.plus && (
@@ -88,7 +125,7 @@ function PlaceTile({ place, href, selected, showCity, onOpen, onHover }) {
           </span>
         )}
       </span>
-      <span className="tile__name">{place.name}</span>
+      <span className="tile__name">{place.shortName}</span>
       {showCity && place.city && <span className="tile__city">{place.city}</span>}
     </a>
   );

@@ -1,4 +1,18 @@
-import { countCities, directionsUrl, formatReviewed, loadPlaces, matchesQuery, newestPlace, sortPlaces } from './places';
+import {
+  countCities,
+  directionsUrl,
+  farthestCity,
+  formatReviewed,
+  hasPin,
+  loadPlaces,
+  matchesQuery,
+  newestPlace,
+  placesInPage,
+  shorten,
+  sortPlaces,
+  typeset,
+} from './places';
+import { addList, dateSitemap } from '../../scripts/prepare-page';
 
 const review = (fields) => ({
   ordered: 'Iced matcha latte',
@@ -27,6 +41,86 @@ const mockFetch = (body, ok = true) => {
 
 afterEach(() => {
   delete global.fetch;
+  document.body.innerHTML = '';
+});
+
+describe('placesInPage', () => {
+  const page = (places) => {
+    document.body.innerHTML = addList('<div id="root"></div>', places);
+    return document.body.innerHTML;
+  };
+
+  it('shows the same list, links, and newest review as the full reviews', async () => {
+    mockFetch(RAW);
+    const full = await loadPlaces();
+    page(RAW);
+    const short = placesInPage();
+    const shown = ({ slug, name, grade, city, thumb, strawberry }) => ({ slug, name, grade, city, thumb, strawberry });
+    expect(short.map(shown)).toEqual(full.map(shown));
+    expect(newestPlace(short).slug).toBe(newestPlace(full).slug);
+  });
+
+  it('keeps notes, addresses, exact locations, and dates out of the page', () => {
+    const html = page([review({ id: 0, name: 'Haan', tier: 'S', notes: 'went with Jo', address: '1 Main St', reviewed: '2025-01-09', visited: '2025-01-02' })]);
+    ['Jo', 'Main St', '2025', '40.44'].forEach((text) => expect(html).not.toContain(text));
+  });
+
+  it('survives names that look like HTML', () => {
+    page([review({ id: 0, name: '</script><b>Tea</b>', tier: 'S', reviewed: '2025-01-09' })]);
+    expect(placesInPage()[0].name).toBe('</script><b>Tea</b>');
+  });
+
+  it('is null when the page has no list, as in development', () => {
+    page([]);
+    expect(placesInPage()).toBeNull();
+  });
+});
+
+describe('typeset', () => {
+  it.each([
+    ["Nana's", 'Nana’s'],
+    ['a "hidden gem." It had', 'a “hidden gem.” It had'],
+    ["earn an 'A+' if", 'earn an ‘A+’ if'],
+    ["summer of '26, get 'em", 'summer of ’26, get ’em'],
+    ['unsweetened -- a sign', 'unsweetened — a sign'],
+    [undefined, ''],
+  ])('%s', (typed, printed) => expect(typeset(typed)).toBe(printed));
+
+  it('leaves links and search as they were', async () => {
+    mockFetch([review({ id: 0, name: "Nana's Green Tea", tier: 'A', notes: 'a "gem"' })]);
+    const [nanas] = await loadPlaces();
+    expect(nanas.slug).toBe('nana-s-green-tea');
+    ["nana's", 'nana’s', '"gem"'].forEach((query) => expect(matchesQuery(nanas, query)).toBe(true));
+  });
+});
+
+it('shortens only long names, at a bracket or dash', () => {
+  expect(shorten('Sip House - Seattle Vietnamese Coffee Shop')).toBe('Sip House');
+  expect(shorten('MATCHA Stand MAIKO (OG Matcha Cafe Maiko)')).toBe('MATCHA Stand MAIKO');
+  expect(shorten('Starbucks (Walnut Street)')).toBe('Starbucks (Walnut Street)');
+  expect(shorten('The Extremely Long-Winded Matcha Cafe')).toBe('The Extremely Long-Winded Matcha Cafe');
+});
+
+it('dates the sitemap by the newest review', () => {
+  const xml = '<lastmod>2024-12-14</lastmod>';
+  expect(dateSitemap(xml, RAW)).toBe('<lastmod>2026-01-01</lastmod>');
+  expect(dateSitemap(xml, [])).toBe(xml);
+});
+
+describe('reviews without a pin', () => {
+  const lost = review({ id: 9, name: 'Lost Cafe', tier: 'A', lat: null, lng: null, address: '1 Nowhere Rd', city: 'Austin' });
+
+  it('are searched for by name and address', () => {
+    expect(hasPin(lost)).toBe(false);
+    expect(decodeURIComponent(directionsUrl(lost))).toContain('Lost Cafe, 1 Nowhere Rd');
+  });
+
+  it('are left out when finding the farthest city', () => {
+    const tokyo = review({ id: 10, name: 'Uniqlo', tier: 'A', lat: 35.67, lng: 139.76, city: 'Tokyo' });
+    const orlando = review({ id: 11, name: 'Haan', tier: 'S', lat: 28.55, lng: -81.36, city: 'Orlando' });
+    expect(farthestCity([RAW[0], lost, orlando, tokyo])).toBe('Tokyo');
+    expect(farthestCity([RAW[0], lost])).toBeNull();
+  });
 });
 
 describe('loadPlaces', () => {
@@ -131,4 +225,8 @@ it('links directions to the address when there is one, or else the coordinates',
 it('formats review dates for people', () => {
   expect(formatReviewed('2025-01-09')).toBe('January 9, 2025');
   expect(formatReviewed(null)).toBeNull();
+});
+
+it('finds a straight apostrophe with the curly one phones type', () => {
+  expect(matchesQuery({ searchText: "nana's green tea" }, 'nana’s')).toBe(true);
 });

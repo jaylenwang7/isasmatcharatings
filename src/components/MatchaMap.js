@@ -3,8 +3,9 @@ import { createPortal } from 'react-dom';
 import { AttributionControl, MapContainer, Marker, TileLayer, useMap, useMapEvents } from 'react-leaflet';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
-import { HOME_CITY } from '../lib/places';
+import { hasPin, HOME_CITY } from '../lib/places';
 import { TIERS } from '../tiers';
+import { PenCircle } from './PenMarks';
 import { FitAllIcon, MinusIcon, PlusIcon } from './Icons';
 import './MatchaMap.css';
 
@@ -34,15 +35,21 @@ const NAME_LENGTH = 24;
 const FIT_OPTIONS = { padding: [110, 56], maxZoom: 14 };
 const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// places is every review, so the map can always show them all; visibleIds holds the ones the
-// filters and search let through, and the rest turn gray. Clicking a city on the map sets the city
-// filter (onCityChange). homePlaces, when given, is where the map opens instead of fitting every
-// review. litSlug is the review hovered in the list, which lights up its bead
+// allPlaces is every review, so the map can always show them all; visibleIds holds the ones the
+// filters, search, and picked tiers let through, and the rest turn gray. listed is what the list
+// shows, which the tier key counts, and cityCounts has the number beside each city's name. Clicking a city
+// on the map sets the city filter (onCityChange). homePlaces, when given, is where the map opens instead
+// of fitting every review. litSlug is the review hovered in the list, which lights up its bead
 export default function MatchaMap({
-  places,
+  places: allPlaces,
   visibleIds,
+  cityCounts,
+  listed,
+  tiers,
+  onToggleTier,
+  onShowAll,
   homePlaces,
-  selected,
+  selected: openPlace,
   active,
   coverFraction,
   city,
@@ -51,50 +58,61 @@ export default function MatchaMap({
   onSelect,
   onBackgroundClick,
 }) {
+  // A review whose address couldn't be found is only in the list
+  const places = useMemo(() => allPlaces.filter(hasPin), [allPlaces]);
+  const selected = openPlace && hasPin(openPlace) ? openPlace : null;
   const visible = useMemo(() => places.filter((place) => visibleIds.has(place.slug)), [places, visibleIds]);
   return (
-    <MapContainer
-      className="map"
-      bounds={boundsOf(homePlaces || []) || boundsOf(visible) || WORLD}
-      boundsOptions={FIT_OPTIONS}
-      maxBounds={WORLD}
-      maxBoundsViscosity={1}
-      maxZoom={MAX_ZOOM}
-      zoomSnap={0.25}
-      zoomControl={false}
-      attributionControl={false}
-    >
-      {/* Standard OpenStreetMap tiles, softened in MatchaMap.css so the pins stand out */}
-      <TileLayer
-        url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
-        noWrap
-        bounds={WORLD}
+    <>
+      <MapContainer
+        className="map"
+        bounds={boundsOf(homePlaces || []) || boundsOf(visible) || WORLD}
+        boundsOptions={FIT_OPTIONS}
+        maxBounds={WORLD}
+        maxBoundsViscosity={1}
         maxZoom={MAX_ZOOM}
-        attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
-      />
-      <MapControls places={visible} selected={selected} coverFraction={coverFraction} city={city} onCityChange={onCityChange} />
-      <AttributionControl position="bottomleft" prefix={false} />
-      <KeepWorldFilled />
-      <FitToPlaces places={visible} homePlaces={homePlaces} active={active} hasSelection={!!selected} />
-      <FollowSelection selected={selected} active={active} coverFraction={coverFraction} />
-      <BackgroundClicks onClick={onBackgroundClick} />
-      <Beads
-        places={places}
-        visibleIds={visibleIds}
-        selected={selected}
-        city={city}
-        litSlug={litSlug}
-        coverFraction={coverFraction}
-        onCityChange={onCityChange}
-        onSelect={onSelect}
-      />
-      {selected && <SelectedPin place={selected} onSelect={onSelect} />}
-      <HoverCard places={places} city={city} />
-    </MapContainer>
+        zoomSnap={0.25}
+        zoomControl={false}
+        zoomAnimation={!prefersReducedMotion()}
+        attributionControl={false}
+      >
+        {/* Standard OpenStreetMap tiles, softened in MatchaMap.css so the pins stand out */}
+        <TileLayer
+          url="https://tile.openstreetmap.org/{z}/{x}/{y}.png"
+          noWrap
+          bounds={WORLD}
+          maxZoom={MAX_ZOOM}
+          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
+        />
+        <MapControls places={visible} selected={selected} coverFraction={coverFraction} filtered={!!city || tiers.length > 0} onShowAll={onShowAll} />
+        <AttributionControl position="bottomleft" prefix={false} />
+        <KeepWorldFilled />
+        <FitToPlaces places={visible} homePlaces={homePlaces} active={active} hasSelection={!!openPlace} />
+        <FollowSelection selected={selected} active={active} coverFraction={coverFraction} />
+        <BackgroundClicks onClick={onBackgroundClick} />
+        <Beads
+          places={places}
+          visibleIds={visibleIds}
+          cityCounts={cityCounts}
+          selected={selected}
+          city={city}
+          litSlug={litSlug}
+          coverFraction={coverFraction}
+          onCityChange={onCityChange}
+          onSelect={onSelect}
+        />
+        {selected && <SelectedPin place={selected} onSelect={onSelect} />}
+        <HoverCard places={places} city={city} />
+      </MapContainer>
+      {/* Outside the map's element: inside it, Leaflet swallows the second of two quick taps on
+          neighboring buttons, taking them for a double-tap on the map */}
+      <TierKey places={listed.filter(hasPin)} tiers={tiers} onToggle={onToggleTier} />
+    </>
   );
 }
 
-function boundsOf(places) {
+function boundsOf(allPlaces) {
+  const places = allPlaces.filter(hasPin);
   return places.length ? L.latLngBounds(places.map((place) => [place.lat, place.lng])) : null;
 }
 
@@ -125,16 +143,21 @@ function FitToPlaces({ places, homePlaces, active, hasSelection }) {
   const fittedKey = useRef(null);
   const key = places.map((place) => place.id).join(',');
   useEffect(() => {
-    if (!active || hasSelection || fittedKey.current === key) return;
+    if (!active || fittedKey.current === key) return;
+    // An open review holds the map. If the filters change meanwhile, the map refits once it closes
+    if (hasSelection) {
+      fittedKey.current = fittedKey.current ?? key;
+      return;
+    }
     const opening = fittedKey.current === null;
     const bounds = boundsOf(opening && homePlaces?.length ? homePlaces : places);
     if (!bounds) return;
     fittedKey.current = key;
     map.invalidateSize();
     map.fitBounds(bounds, { ...FIT_OPTIONS, animate: !opening && !prefersReducedMotion() });
-    // Only refit for a new set of places, not when a review closes
+    // key stands in for places
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [map, key, active]);
+  }, [map, key, active, hasSelection]);
   return null;
 }
 
@@ -155,8 +178,8 @@ function FollowSelection({ selected, active, coverFraction }) {
   return null;
 }
 
-// Zoom buttons, plus one to step back and see every review (which also clears the city filter)
-function MapControls({ places, selected, coverFraction, city, onCityChange }) {
+// Zoom buttons, plus one to step back and see every review (which also clears the city and tiers)
+function MapControls({ places, selected, coverFraction, filtered, onShowAll }) {
   const map = useMap();
   const ref = useRef(null);
   useEffect(() => {
@@ -166,14 +189,36 @@ function MapControls({ places, selected, coverFraction, city, onCityChange }) {
 
   // With a review open, zoom around its pin so it stays in view above the note
   const zoomBy = (delta) => {
+    // Leaflet ignores a zoom asked for while another animates, so quick presses wait and go together
+    if (animating.current) {
+      waiting.current += delta;
+      return;
+    }
     if (selected) map.setZoomAround([selected.lat, selected.lng], map.getZoom() + delta);
     else map.setZoom(map.getZoom() + delta);
   };
+  const animating = useRef(false);
+  const waiting = useRef(0);
+  const latestZoomBy = useRef(zoomBy);
+  latestZoomBy.current = zoomBy;
+  const zoomHandlers = useMemo(
+    () => ({
+      zoomanim: () => (animating.current = true),
+      zoomend: () => {
+        animating.current = false;
+        const delta = waiting.current;
+        waiting.current = 0;
+        if (delta) requestAnimationFrame(() => latestZoomBy.current(delta));
+      },
+    }),
+    []
+  );
+  useMapEvents(zoomHandlers);
 
   // Fit every pin into the part of the map an open note doesn't cover
   const showAll = () => {
-    // Clearing the city lets more reviews through, and the map refits to them (FitToPlaces)
-    if (city) return onCityChange(null);
+    // Clearing the filters lets more reviews through, and the map refits to them (FitToPlaces)
+    if (filtered) return onShowAll();
     const bounds = boundsOf(places);
     if (!bounds) return;
     const [x, y] = FIT_OPTIONS.padding;
@@ -202,6 +247,35 @@ function MapControls({ places, selected, coverFraction, city, onCityChange }) {
   );
 }
 
+// What the bead colors mean, and a way to see only some tiers: tap S to see where the S tiers are, then
+// A to add those. The tier labels in the list pick the same tiers
+function TierKey({ places, tiers, onToggle }) {
+  return (
+    <div className={`tier-key${tiers.length ? ' tier-key--picked' : ''}`} role="group" aria-label="Show tiers on the map">
+      {TIERS.map(({ letter }) => {
+        const count = places.filter((place) => place.tier === letter).length;
+        const on = tiers.includes(letter);
+        const label = `${letter} tier, ${count} ${count === 1 ? 'review' : 'reviews'}`;
+        return (
+          <button
+            key={letter}
+            type="button"
+            data-tier={letter}
+            aria-pressed={on}
+            aria-label={label}
+            title={label}
+            disabled={!count && !on}
+            onClick={() => onToggle(letter)}
+          >
+            <span className="tier-key__bead">{letter}</span>
+            {on && <PenCircle className="tier-key__ring" />}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function BackgroundClicks({ onClick }) {
   useMapEvents({ click: () => onClick() });
   return null;
@@ -210,7 +284,7 @@ function BackgroundClicks({ onClick }) {
 // Every review except the open one as a bead, packed by city, with city names placed beside the
 // clusters while zoomed out. Layout runs after each zoom or move and changes the markers' existing
 // elements (CSS variables and classes), never their icons, so nothing under the pointer is replaced
-function Beads({ places, visibleIds, selected, city, litSlug, coverFraction, onCityChange, onSelect }) {
+function Beads({ places, visibleIds, cityCounts, selected, city, litSlug, coverFraction, onCityChange, onSelect }) {
   const map = useMap();
   const markers = useRef(new Map());
   const labelMarkers = useRef(new Map());
@@ -250,8 +324,19 @@ function Beads({ places, visibleIds, selected, city, litSlug, coverFraction, onC
       element.style.setProperty('--dy', `${dy}px`);
       element.classList.toggle('bead--crowded', crowded);
     });
-    setLabels(zoom < CITY_LABELS_BELOW ? placeCityLabels(map, cities, positions, scale, coverFraction) : []);
-  }, [map, packingOrder, selected, cities, coverFraction]);
+
+    // The open review's name goes on the left when it would cover a neighbor's bead on the right
+    if (selected) {
+      const pin = map.latLngToContainerPoint([selected.lat, selected.lng]);
+      const reach = 30 + (selected.plus ? 12 : 0) + textWidth(truncate(selected.shortName, NAME_LENGTH), '700 14px "Zen Kaku Gothic New"');
+      const covers = (side) =>
+        [...positions.values()].some(({ x, y }) => (x - pin.x) * side > 0 && (x - pin.x) * side < reach + 12 && Math.abs(y - pin.y) < 22);
+      container
+        .querySelector('.pin__name--selected')
+        ?.classList.toggle('pin__name--left', covers(1) && !covers(-1) && pin.x - reach > 8);
+    }
+    setLabels(zoom < CITY_LABELS_BELOW ? placeCityLabels(map, cities, cityCounts, positions, scale, coverFraction) : []);
+  }, [map, packingOrder, selected, cities, cityCounts, coverFraction]);
 
   // Lay out again after every zoom, move, or resize, and once the label font has loaded (labels
   // are measured in it). The handler reads the latest layout through a ref, so it stays registered
@@ -263,7 +348,7 @@ function Beads({ places, visibleIds, selected, city, litSlug, coverFraction, onC
     layout();
   }, [layout]);
   useEffect(() => {
-    document.fonts?.ready.then(() => latestLayout.current());
+    document.fonts?.load(LABEL_FONT).then(() => latestLayout.current());
   }, []);
 
   // Filtered-out reviews turn gray, and the review hovered in the list lights up
@@ -304,12 +389,12 @@ function Beads({ places, visibleIds, selected, city, litSlug, coverFraction, onC
           eventHandlers={{ click: () => onSelect(place) }}
         />
       ))}
-      {labels.map(({ group, position, showCount }) => (
+      {labels.map(({ group, position, count }) => (
         <Marker
           key={group.name}
           ref={register(labelMarkers, group.name)}
           position={position}
-          icon={cityLabelIcon(group, showCount)}
+          icon={cityLabelIcon(group, count)}
           zIndexOffset={2000}
           eventHandlers={{ click: () => pickCity(group) }}
         />
@@ -369,7 +454,7 @@ function packBeads(map, places, scale, selected) {
 // city's beads than any other city's, so it can't seem to name a neighbor. When cities run
 // together (zoomed far out), the biggest city in each run-together group may instead label the
 // group from its edge. Failing all that, a label is left out; its beads stay
-function placeCityLabels(map, cities, positions, scale, coverFraction) {
+function placeCityLabels(map, cities, cityCounts, positions, scale, coverFraction) {
   const { x: width, y: height } = map.getSize();
   const step = scale.size + RING;
   const half = step / 2;
@@ -390,6 +475,7 @@ function placeCityLabels(map, cities, positions, scale, coverFraction) {
   const taken = [
     ...beads.map(({ x, y }) => box(x - half, y - half, step, step)),
     box(width - 60, 0, 60, 140), // zoom and show-everything buttons
+    box(0, 0, 236, 60), // tier key
     box(0, height - 22, 190, 22), // attribution
   ];
   if (coverFraction) taken.push(box(0, height * (1 - coverFraction) - 16, width, height * coverFraction + 16));
@@ -425,6 +511,8 @@ function placeCityLabels(map, cities, positions, scale, coverFraction) {
   cities.forEach((city) => {
     const own = city.places.map((place) => positions.get(place.slug)).filter(Boolean);
     if (!own.length) return;
+    // A city with a single review doesn't need a number
+    const count = city.places.length > 1 ? cityCounts.get(city.name) : null;
     const ownSet = new Set(own);
     const others = beads.filter((bead) => !ownSet.has(bead));
     const groups = new Set(own.map((bead) => groupOf.get(bead)));
@@ -444,14 +532,14 @@ function placeCityLabels(map, cities, positions, scale, coverFraction) {
       );
     }
     for (const { around, counted, ok, claims } of attempts) {
-      if (counted && city.places.length === 1) continue;
-      const spot = spotsAround(boundsOfBeads(around), cityLabelWidth(city, counted)).find(
+      if (counted && !count) continue;
+      const spot = spotsAround(boundsOfBeads(around), cityLabelWidth(city, counted ? count : null)).find(
         (b) => fits(b) && !taken.some((t) => overlaps(b, t)) && ok(b)
       );
       if (!spot) continue;
       taken.push(spot);
       if (claims) groups.forEach((id) => claimedGroups.add(id));
-      labels.push({ group: city, showCount: counted, position: map.containerPointToLatLng([spot.left, spot.top]) });
+      labels.push({ group: city, count: counted ? count : null, position: map.containerPointToLatLng([spot.left, spot.top]) });
       return;
     }
   });
@@ -469,15 +557,16 @@ function describeCity(group) {
 }
 
 // Measure label text in the page's own fonts, so labels pack tightly without overlapping
+const LABEL_FONT = '700 13px "Zen Kaku Gothic New"';
 const measureContext = document.createElement('canvas').getContext('2d');
 function textWidth(text, font) {
   measureContext.font = font;
   return measureContext.measureText(text).width;
 }
-const cityLabelWidth = (group, showCount) =>
+const cityLabelWidth = (group, count) =>
   (group.name === HOME_CITY ? 19 : 0) +
-  textWidth(group.name, '700 13px "Zen Kaku Gothic New"') +
-  (showCount ? 5 + textWidth(String(group.places.length), '500 11.5px "Zen Kaku Gothic New"') : 0) +
+  textWidth(group.name, LABEL_FONT) +
+  (count ? 5 + textWidth(String(count), '500 11.5px "Zen Kaku Gothic New"') : 0) +
   2;
 
 // Hovering a bead with a mouse shows a small card with its photo, name, city, and grade; hovering or
@@ -604,7 +693,7 @@ function PlaceCard({ place, style }) {
     <div className="peek" data-tier={place.tier} style={style} aria-hidden="true">
       {place.thumb ? <img className="peek__photo" src={place.thumb} alt="" /> : <span className="peek__photo peek__photo--none" />}
       <span className="peek__text">
-        <span className="peek__name">{place.name}</span>
+        <span className="peek__name">{place.shortName}</span>
         {place.city && <span className="peek__city">{place.city}</span>}
       </span>
       <span className="peek__grade">{place.grade}</span>
@@ -682,7 +771,7 @@ function pinIcon(place) {
     iconSize: null,
     html:
       `<span class="pin pin--selected${place.plus ? ' pin--plus' : ''}" data-tier="${place.tier}">${place.grade}</span>` +
-      `<span class="pin__name pin__name--selected">${escapeHtml(truncate(place.name, NAME_LENGTH))}${penUnderline('pin__underline')}</span>`,
+      `<span class="pin__name pin__name--selected">${escapeHtml(truncate(place.shortName, NAME_LENGTH))}${penUnderline('pin__underline')}</span>`,
   });
 }
 
@@ -699,7 +788,7 @@ function beadIcon(place) {
         html:
           `<span class="bead${place.plus ? ' bead--plus' : ''}" data-tier="${place.tier}" data-slug="${escapeHtml(place.slug)}" data-city="${escapeHtml(place.city || place.name)}">` +
           `<span class="bead__grade">${place.grade}</span>` +
-          `<span class="bead__name">${escapeHtml(truncate(place.name, NAME_LENGTH))}</span></span>`,
+          `<span class="bead__name">${escapeHtml(truncate(place.shortName, NAME_LENGTH))}</span></span>`,
       })
     );
   }
@@ -712,10 +801,10 @@ const BRIDGE =
   '<svg class="city-label__bridge" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
   '<path d="M2 16h20M6 7v9M18 7v9M2 9c2 0 3 0 4-2 2 5 10 5 12 0 1 2 2 2 4 2M10 10.6V16M14 10.6V16"/></svg>';
 const cityLabelIcons = new Map();
-function cityLabelIcon(group, showCount) {
+function cityLabelIcon(group, count) {
   const html =
     `<span class="city-label" data-city="${escapeHtml(group.name)}">${group.name === HOME_CITY ? BRIDGE : ''}${escapeHtml(group.name)}` +
-    `${showCount ? `<span class="city-label__count" aria-hidden="true">${group.places.length}</span>` : ''}` +
+    `${count ? `<span class="city-label__count" aria-hidden="true">${count}</span>` : ''}` +
     `<span class="visually-hidden">${escapeHtml(describeCity(group).slice(group.name.length))}</span>${penUnderline('city-label__pen')}</span>`;
   if (!cityLabelIcons.has(html)) cityLabelIcons.set(html, L.divIcon({ className: 'map-marker', iconSize: null, html }));
   return cityLabelIcons.get(html);
