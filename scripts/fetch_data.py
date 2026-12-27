@@ -233,10 +233,12 @@ def parse_coordinates(coord_string: str) -> Optional[Tuple[float, float]]:
 
 def strip_unit(address: str) -> str:
     """
-    Remove suite/unit/floor parts (e.g. "Suite 103", "#2") that Nominatim often can't match
+    Remove suite/unit/floor/building parts (e.g. "Suite 103", "Ste B175", "Bldg 3", "#2") that
+    Nominatim often can't match. "Ste" can also be Sainte, so it needs a number or a lone letter after it
     """
     return re.sub(
-        r'\s*,?\s*(\b(suite|unit|apt|floor)\b\.?\s*#?|#)\s*[\w-]+',
+        r'\s*,?\s*(?:(?:\b(?:suite|unit|apt|floor)\b\.?\s*#?|#)\s*[\w-]+'
+        r'|\b(?:ste|bldg)\b\.?\s*#?\s*(?=[a-z]*\d|[a-z]\s*(?:,|$))[\w-]+)',
         '',
         address,
         flags=re.IGNORECASE

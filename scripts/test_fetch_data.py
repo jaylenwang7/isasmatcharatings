@@ -41,9 +41,14 @@ def test_parse_city_gives_up(address):
     ('3531 Washington St Suite 103, Jamaica Plain, MA 02130', '3531 Washington St, Jamaica Plain, MA 02130'),
     ('123 Main St #2, Pittsburgh, PA 15213', '123 Main St, Pittsburgh, PA 15213'),
     ('5 Elm St Unit B, Boston, MA 02115', '5 Elm St, Boston, MA 02115'),
-    # FL is Florida and Ste is Sainte, not a floor or a suite
+    ('3016 Guadalupe St Ste B175, Austin, TX 78705', '3016 Guadalupe St, Austin, TX 78705'),
+    ('16614 Hamilton Pool Rd Bldg 3, Austin, TX 78738', '16614 Hamilton Pool Rd, Austin, TX 78738'),
+    ('5 Elm St Ste. A, Boston, MA 02115', '5 Elm St, Boston, MA 02115'),
+    ('500 Main St Bldg 2 Ste 110, Austin, TX 78701', '500 Main St, Austin, TX 78701'),
+    # FL is Florida, and Ste before a name is Sainte, not a floor or a suite
     ('1235 E Colonial Dr, Orlando, FL 32803', '1235 E Colonial Dr, Orlando, FL 32803'),
     ('100 Rue Ste-Catherine, Montreal, QC', '100 Rue Ste-Catherine, Montreal, QC'),
+    ('12 Rue Ste Anne, Quebec, QC', '12 Rue Ste Anne, Quebec, QC'),
 ])
 def test_strip_unit(address, stripped):
     assert fd.strip_unit(address) == stripped
