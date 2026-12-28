@@ -221,7 +221,9 @@ export default function App() {
         <main className="page__board" ref={boardRef}>
           {/* The list that came with the page still shows, but its reviews can't open */}
           {loadError && (
-            <div className="message">
+            // Search engines can't load the reviews (robots.txt on jaylenwang.com keeps them out of data/), so
+            // they always get this message; data-nosnippet keeps it out of their results
+            <div className="message" data-nosnippet="">
               <p>The reviews didn’t load ({loadError.message}). Check your connection, then reload the page.</p>
               <button type="button" onClick={() => window.location.reload()}>
                 Reload

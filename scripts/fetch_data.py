@@ -124,6 +124,13 @@ def resize_image(source, dest: Path, max_size: int = MAX_IMAGE_SIZE, quality: in
             img.save(dest, 'JPEG', quality=quality, optimize=True, progressive=True)
         return img.size
 
+def describe_drive_error(error: Exception, file_id: str) -> str:
+    """
+    A Drive error for the run log, without the photo's file ID: the log is public, and Google's own
+    wording includes the link to the original photo
+    """
+    return str(error).replace(file_id, '[photo]')
+
 def download_and_save_image(service, file_id: str, place_name: str) -> Optional[Dict]:
     """
     Download image from Google Drive, resize it, and save it and a thumbnail to the repository
@@ -179,7 +186,7 @@ def download_and_save_image(service, file_id: str, place_name: str) -> Optional[
         }
 
     except Exception as e:
-        print(f"Error downloading image for {place_name}: {str(e)}")
+        print(f"Error downloading image for {place_name}: {describe_drive_error(e, file_id)}")
         return None
 
 def parse_coordinates(coord_string: str) -> Optional[Tuple[float, float]]:
@@ -399,7 +406,7 @@ def photo_taken_date(service, file_id: str, cache: Dict) -> Optional[str]:
         metadata = service.files().get(fileId=file_id, fields='imageMediaMetadata(time)').execute()
         taken = parse_photo_date(metadata.get('imageMediaMetadata', {}).get('time', ''))
     except Exception as e:
-        print(f"Couldn't read when photo {file_id} was taken: {str(e)}")
+        print(f"Couldn't read when a photo was taken: {describe_drive_error(e, file_id)}")
         return None
     cache[file_id] = taken
     return taken
@@ -618,7 +625,7 @@ def fetch_and_process_data():
                             processed_images.add(file_id)
                             photo_date = photo_taken_date(drive_service, file_id, photo_dates_cache)
                 else:
-                    print(f"Could not extract valid file ID from URL for {place_name}: {image_url}")
+                    print(f"Could not find a Drive file ID in the photo link for {place_name}")
 
             city = parse_city(address) if address else None
             if not city and coordinates:

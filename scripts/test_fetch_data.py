@@ -217,3 +217,26 @@ def test_find_empty_fields():
     assert len(problems) == 1 and "'Notes'" in problems[0]
     # Too few reviews to tell
     assert fd.find_empty_fields([{**filled, 'notes': ''}] * 3) == []
+
+
+class FailingDrive:
+    """
+    A Drive service whose every request fails the way Google's do, with the photo's link in the error
+    """
+    def files(self):
+        return self
+
+    def get(self, fileId, fields=None):
+        raise RuntimeError(f'<HttpError 404 when requesting https://www.googleapis.com/drive/v3/files/{fileId}?alt=media '
+                           f'returned "File not found: {fileId}.">')
+
+    get_media = get
+
+
+def test_photo_errors_keep_the_drive_file_out_of_the_public_log(tmp_path, monkeypatch, capsys):
+    monkeypatch.chdir(tmp_path)
+    assert fd.download_and_save_image(FailingDrive(), 'secret-file-id', 'Kijitora') is None
+    assert fd.photo_taken_date(FailingDrive(), 'secret-file-id', {}) is None
+    log = capsys.readouterr().out
+    assert log.count('404') == 2 and 'Kijitora' in log
+    assert 'secret-file-id' not in log
