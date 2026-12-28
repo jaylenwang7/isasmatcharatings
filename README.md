@@ -14,6 +14,11 @@ It can also be run by hand from the Actions tab.
 
 Reviews that can't be published (for example, a tier that isn't S to F) are listed in the workflow run's summary.
 So are reviews that are in the list but not on the map, because their address couldn't be found; filling in the sheet's lat/long column gives them a pin.
+So are dates in `When did you go?` that look mistyped, under `Check a date`.
+
+Another review of a place that's already on the list becomes another visit to it: the newest grade shows, and the earlier visits stay in its note.
+The place is matched by its name and location, and leaving the tier blank keeps the grade it had.
+Either location column can hold an address or a Google Maps link; an address is the most reliable.
 
 ## Deploy and check
 

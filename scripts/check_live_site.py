@@ -65,13 +65,15 @@ def main() -> int:
         problems.append(f"places.json didn't load: {e}")
         places = []
 
-    files = sorted({p[key] for p in places for key in ('imagePath', 'thumbPath') if p.get(key)} | set(ICONS + FONTS))
+    # A place reviewed more than once has its earlier visits, with their own photos, in "earlier"
+    visits = places + [visit for place in places for visit in place.get('earlier') or []]
+    files = sorted({v[key] for v in visits for key in ('imagePath', 'thumbPath') if v.get(key)} | set(ICONS + FONTS))
     with ThreadPoolExecutor(max_workers=8) as pool:
         statuses = dict(zip(files, pool.map(lambda path: status_of(base + path), files)))
     problems += [f"{path} returned {status or 'no response'}" for path, status in statuses.items() if status != 200]
 
-    photos = sum(1 for p in places if p.get('imagePath'))
-    print(f"{base}: {len(places)} reviews, {photos} with photos, {len(files)} files checked")
+    photos = len({v['imagePath'] for v in visits if v.get('imagePath')})
+    print(f"{base}: {len(visits)} reviews of {len(places)} places, {photos} photos, {len(files)} files checked")
     for problem in problems:
         print(f"::error title=Live site problem::{problem}")
     return 1 if problems else 0

@@ -122,13 +122,15 @@ if ! gh run watch "$RUN_ID" --interval "$POLL_INTERVAL" --exit-status >/dev/null
   exit 1
 fi
 
-# Reviews fetch_data.py couldn't publish or place on the map, reported as warning annotations
+# Reviews fetch_data.py couldn't publish or place on the map, and dates it didn't believe, reported as
+# warning annotations
 JOB_ID=$(gh run view "$RUN_ID" --json jobs --jq '.jobs[0].databaseId')
 annotations() {
   gh api "repos/$REPO/check-runs/$JOB_ID/annotations" --jq ".[] | select(.title == \"$1\") | \"    - \(.message)\"" 2>/dev/null || true
 }
 SKIPPED=$(annotations "Skipped a review")
 NOT_ON_MAP=$(annotations "Not on the map")
+CHECK_DATES=$(annotations "Check a date")
 
 # Check the live site, bypassing the CDN cache (it holds pages for ~10 minutes)
 BUST="?check=$(date +%s)"
@@ -153,4 +155,8 @@ fi
 if [[ -n "$NOT_ON_MAP" ]]; then
   echo "  In the list but not on the map:"
   echo "$NOT_ON_MAP"
+fi
+if [[ -n "$CHECK_DATES" ]]; then
+  echo "  Dates that look mistyped:"
+  echo "$CHECK_DATES"
 fi

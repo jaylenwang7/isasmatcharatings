@@ -20,6 +20,9 @@ function shortList(places) {
     lat: place.lat == null ? null : Math.round(place.lat),
     lng: place.lng == null ? null : Math.round(place.lng),
     reviewed: String(dates.indexOf(place.reviewed || '')).padStart(5, '0'),
+    // A regrade shows on the list, and earlier visits' names keep links the same
+    ...(place.was && { was: place.was }),
+    ...(place.earlier && { earlier: place.earlier.map(({ id, name }) => ({ id, name })) }),
   }));
 }
 
