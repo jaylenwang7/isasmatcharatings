@@ -1,8 +1,11 @@
-import { hasPin } from '../lib/places';
+import { useRef, useState } from 'react';
+import { useGlide } from '../lib/motion';
+import { describeGrade, hasPin } from '../lib/places';
 import { TIERS } from '../tiers';
+import { GradeText } from './Grade';
 import { MapIcon } from './Icons';
 import MatchaCup from './MatchaCup';
-import { PenBox, PenCircle } from './PenMarks';
+import { PenBox, PenCircle, PenFold } from './PenMarks';
 import Photo from './Photo';
 import './TierBoard.css';
 
@@ -23,8 +26,10 @@ export default function TierBoard({
   onPickTier,
   mapShowing,
 }) {
+  const boardRef = useRef(null);
+  useGlide(boardRef, places);
   return (
-    <div className="board">
+    <div className="board" ref={boardRef}>
       {TIERS.map((tier) => {
         const tierPlaces = places.filter((place) => place.tier === tier.letter);
         if (hideEmpty && !tierPlaces.length) return null;
@@ -37,8 +42,8 @@ export default function TierBoard({
             onPick={tierPlaces.some(hasPin) ? () => onPickTier(tier.letter) : null}
           >
             {tierPlaces.length ? (
-              <ul className="tier__places">
-                {tierPlaces.map((place) => (
+              <TierPlaces places={tierPlaces} selectedSlug={selectedSlug}>
+                {(place) => (
                   <li key={place.slug}>
                     <PlaceTile
                       place={place}
@@ -49,8 +54,8 @@ export default function TierBoard({
                       onHover={onHoverPlace}
                     />
                   </li>
-                ))}
-              </ul>
+                )}
+              </TierPlaces>
             ) : (
               <p className="tier__empty">Nothing here yet</p>
             )}
@@ -58,6 +63,28 @@ export default function TierBoard({
         );
       })}
     </div>
+  );
+}
+
+// A tier with more reviews than FOLD_OVER shows its best and newest first, and the rest on request, so a tier
+// that keeps filling up doesn't push the ones below it out of reach
+const FOLD_OVER = 32;
+const FOLD_TO = 24;
+
+function TierPlaces({ places, selectedSlug, children }) {
+  const [unfolded, setUnfolded] = useState(false);
+  // An open review is always in the list
+  const open = unfolded || places.length <= FOLD_OVER || places.findIndex(({ slug }) => slug === selectedSlug) >= FOLD_TO;
+  return (
+    <>
+      <ul className="tier__places">{(open ? places : places.slice(0, FOLD_TO)).map(children)}</ul>
+      {places.length > FOLD_OVER && (!open || unfolded) && (
+        <button type="button" className="tier__fold" aria-expanded={open} onClick={() => setUnfolded(!unfolded)}>
+          {open ? 'Show fewer' : `Show all ${places.length}`}
+          <PenFold />
+        </button>
+      )}
+    </>
   );
 }
 
@@ -118,10 +145,15 @@ function PlaceTile({ place, href, selected, showCity, onOpen, onHover }) {
           <MatchaCup className="tile__no-photo" strawberry={place.strawberry} />
         )}
         {selected && <PenBox className="tile__box" />}
-        {place.plus && (
-          <span className="tile__grade" title={`${place.grade}: top of the ${place.tier} tier`}>
-            {place.grade}
-            <span className="visually-hidden">, top of the {place.tier} tier</span>
+        {(place.plus || place.was) && (
+          <span className="tile__grade" title={place.was ? `Was ${place.was}, now ${place.grade}` : `${place.grade}: top of the ${place.tier} tier`}>
+            <span aria-hidden="true">
+              <GradeText place={place} />
+            </span>
+            <span className="visually-hidden">
+              {describeGrade(place)}
+              {place.plus && `, top of the ${place.tier} tier`}
+            </span>
           </span>
         )}
       </span>

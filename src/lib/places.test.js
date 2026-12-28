@@ -1,4 +1,8 @@
 import {
+  findPlace,
+  formatDistance,
+  nearestPlaces,
+  preparePlaces,
   countCities,
   directionsUrl,
   farthestCity,
@@ -229,4 +233,31 @@ it('formats review dates for people', () => {
 
 it('finds a straight apostrophe with the curly one phones type', () => {
   expect(matchesQuery({ searchText: "nana's green tea" }, 'nana’s')).toBe(true);
+});
+
+describe('repeat visits', () => {
+  const places = preparePlaces([
+    { id: 7, name: 'Starbucks', tier: 'B', was: 'D', notes: '', earlier: [{ id: 2, name: 'Starbucks (Walnut Street)', tier: 'D', notes: '' }] },
+    { id: 3, name: 'Haan Coffee', tier: 'S', notes: '' },
+  ]);
+  it('keeps the link from the first visit, and opens from any of them', () => {
+    expect(findPlace(places, 'starbucks-walnut-street').id).toBe(7);
+    expect(findPlace(places, 'starbucks').id).toBe(7);
+    expect(places.find(({ id }) => id === 7).slug).toBe('starbucks-walnut-street');
+    expect(findPlace(places, 'nowhere')).toBeNull();
+  });
+});
+
+describe('near me', () => {
+  it('lists the closest places with a pin first', () => {
+    const at = (name, lat, lng) => ({ name, lat, lng });
+    const near = nearestPlaces({ lat: 40.44, lng: -79.95 }, [at('far', 40.7, -74), at('none', null, null), at('close', 40.45, -79.95)], 2);
+    expect(near.map(({ place }) => place.name)).toEqual(['close', 'far']);
+    expect(near[0].km).toBeCloseTo(1.11, 1);
+  });
+  it('writes distances the way people nearby do', () => {
+    expect(formatDistance(1.609344, 'en-US')).toBe('1.0 mi');
+    expect(formatDistance(0.02, 'sv-SE')).toBe('0.1 km');
+    expect(formatDistance(1234.4, 'en-SE')).toMatch(/^1.?234 km$/);
+  });
 });

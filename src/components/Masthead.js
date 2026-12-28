@@ -1,14 +1,13 @@
 import { farthestCity, HOME_CITY, newestPlace } from '../lib/places';
-import MatchaCup from './MatchaCup';
+import WhiskedTicket from './WhiskedTicket';
 import './Masthead.css';
 
-export default function Masthead({ places, hrefFor, onOpen }) {
+export default function Masthead({ places, hrefFor, onOpen, whiskedYear, onOpenWhisked }) {
   const newest = places?.length ? newestPlace(places) : null;
   const farthest = newest && farthestCity(places);
 
   return (
     <header className="masthead">
-      <MatchaCup className="masthead__art" />
       <h1 className="masthead__title">Isa’s matcha tier list</h1>
       <p className="masthead__intro">
         Ranked on the matcha itself and the whole experience.
@@ -29,6 +28,7 @@ export default function Masthead({ places, hrefFor, onOpen }) {
           </>
         )}
       </p>
+      <WhiskedTicket year={whiskedYear} onOpen={onOpenWhisked} />
     </header>
   );
 }

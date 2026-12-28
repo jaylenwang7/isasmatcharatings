@@ -1,0 +1,1586 @@
+/* Laid over the page, which keeps its place underneath */
+.whisked {
+  --bar: 64px;
+  position: fixed;
+  z-index: 40;
+  inset: 0;
+  overflow: hidden auto;
+  overscroll-behavior: contain;
+  background: #256b32;
+  scrollbar-color: rgb(120 140 110 / 0.7) transparent;
+  animation: fade-in 260ms ease-out backwards;
+}
+
+.whisked:focus {
+  outline: none;
+}
+
+/* The strawberry ring can't be seen on green */
+.whisked :focus-visible {
+  outline-color: currentColor;
+}
+
+/* The page's empty scrollbar track would leave a pale strip beside every scene */
+html:has(.whisked:not(.whisked--leaving)) {
+  scrollbar-gutter: auto;
+}
+
+.whisked--leaving {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--leave) ease-out;
+}
+
+.whisked :is(ul, ol) {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.whisked a {
+  color: inherit;
+  text-decoration: none;
+}
+
+/* The bar stays put while the scenes go by under it, taking its color from the one behind */
+.whisked__bar {
+  position: sticky;
+  z-index: 5;
+  top: 0;
+  display: flex;
+  gap: 20px;
+  align-items: center;
+  height: var(--bar);
+  margin-bottom: calc(-1 * var(--bar));
+  padding: 0 calc(var(--gutter) - 10px) 0 var(--gutter);
+  color: var(--ink);
+  transition: color 260ms ease-out;
+}
+
+.whisked[data-tone='dark'] .whisked__bar {
+  color: #fff;
+}
+
+.whisked__bar h1 {
+  margin: 0;
+  font: 400 19px/1 var(--font-display);
+}
+
+.whisked__years {
+  display: flex;
+  flex: 1;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+
+.whisked__years button {
+  position: relative;
+  flex: none;
+  height: 44px;
+  padding: 0 11px;
+  border: 0;
+  background: none;
+  font: 500 15px var(--font-text);
+  font-variant-numeric: tabular-nums;
+  color: inherit;
+  opacity: 0.75;
+  cursor: pointer;
+}
+
+.whisked__years button:is([aria-pressed='true'], :hover) {
+  opacity: 1;
+}
+
+.whisked__mark {
+  position: absolute;
+  right: 7px;
+  bottom: 5px;
+  left: 7px;
+  width: calc(100% - 14px);
+  height: 8px;
+  stroke-width: 2.4px;
+}
+
+/* The strawberry pen can't be read on green, so there it's milk */
+.whisked .whisked__mark path,
+.whisked__close path {
+  stroke: currentColor;
+}
+
+.whisked__close {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.whisked__close svg {
+  width: 24px;
+  height: 24px;
+  stroke-width: 2.4px;
+}
+
+.whisked__close path {
+  animation: none;
+}
+
+/* Scenes: a screen each, or taller if they need it */
+.scene {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  min-height: 100dvh;
+  overflow: clip;
+  isolation: isolate;
+}
+
+/* The scene's own color behind the bar, so a scene taller than the screen doesn't run under its words */
+.scene__top {
+  position: sticky;
+  z-index: 3;
+  top: 0;
+  flex: none;
+  height: var(--bar);
+  background-color: inherit;
+}
+
+.scene__inner {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 1180px;
+  margin: auto;
+  padding: min(20px, 2.2vh) var(--gutter);
+}
+
+/* At the foot of the scene, so on a screen it fits it's in the same spot every time and can be clicked through */
+.scene__next {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  flex: none;
+  place-items: center;
+  align-self: center;
+  width: 72px;
+  height: 56px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.scene__next svg {
+  width: 32px;
+  height: 32px;
+  stroke-width: 2.8px;
+  transition: transform 220ms var(--ease-out);
+}
+
+.scene__next path {
+  stroke: currentColor;
+  animation-delay: 700ms;
+}
+
+.scene:not(.is-seen) .scene__next path {
+  animation-play-state: paused;
+}
+
+@media (hover: hover) {
+  .scene__next:hover svg {
+    transform: translateY(5px);
+  }
+}
+
+.scene h2 {
+  max-width: 18ch;
+  margin: 0;
+  font: 400 clamp(30px, min(5vw, 8.4vh), 62px) / 1.06 var(--font-display);
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+}
+
+.scene h2 + p {
+  margin: 14px 0 0;
+  font-size: clamp(17px, 1.6vw, 21px);
+  line-height: 1.45;
+}
+
+/* 1. The year */
+.opening {
+  background: #256b32;
+  color: #fff;
+}
+
+.opening .scene__inner {
+  margin-top: 0;
+  margin-bottom: 0;
+  padding-top: clamp(4px, 5vh, 70px);
+  padding-bottom: 0;
+}
+
+.opening .opening__year {
+  max-width: none;
+  margin-left: -0.03em;
+  font-size: min(27.5vw, 336px, 39vh);
+  line-height: 0.9;
+  letter-spacing: -0.02em;
+}
+
+.scene .opening__count {
+  margin: 0.7em 0 0;
+  font: 400 clamp(20px, min(2.6vw, 5vh), 32px) / 1.2 var(--font-display);
+}
+
+/* The running count sits on the total, so the rest of the line stays put */
+.tally {
+  display: inline-grid;
+  text-align: right;
+}
+
+.tally > span {
+  grid-area: 1 / 1;
+}
+
+.tally__total {
+  opacity: 0;
+}
+
+.opening__pile {
+  /* Under the count, in whatever room is left, so no photo ever covers it */
+  --print: min(clamp(92px, 11vw, 158px), 18vh);
+  position: relative;
+  /* Keeps the prints' stacking order in here, or they'd go over the bar */
+  isolation: isolate;
+  flex: 1 0 calc(var(--print) * 1.52);
+  margin-top: min(34px, 4.4vh);
+}
+
+.opening__print {
+  position: absolute;
+  top: calc(var(--y) * (100% - var(--print) * 1.42));
+  left: calc(var(--x) * (100% + var(--print) * 0.3) - var(--print) * 0.65);
+  width: var(--print);
+  transform: rotate(var(--turn));
+  transition: transform 260ms var(--ease-out);
+}
+
+.opening__print img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border: 6px solid #fff;
+  border-bottom-width: 20px;
+  background: #fff;
+  box-shadow: 0 3px 12px rgb(10 28 12 / 0.38);
+}
+
+@media (hover: hover) {
+  .opening__print:hover {
+    transform: rotate(calc(var(--turn) * 0.4)) translateY(-10px);
+  }
+}
+
+.is-seen .opening__print {
+  animation: print-land 460ms calc(180ms + var(--order) * 62ms) cubic-bezier(0.3, 0.8, 0.3, 1) backwards;
+}
+
+/* Tossed onto the table from this side of it, so none cross the count on their way */
+@keyframes print-land {
+  from {
+    opacity: 0;
+    transform: translate(18px, 84px) rotate(calc(var(--turn) + 16deg)) scale(1.24);
+  }
+  35% {
+    opacity: 1;
+  }
+}
+
+/* 2. Cities */
+.travels {
+  background: #ccd98f;
+}
+
+.travels .scene__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 28px 56px;
+  align-items: center;
+}
+
+.travels h2 {
+  font-size: clamp(26px, min(3.3vw, 5.8vh), 42px);
+  line-height: 1.14;
+}
+
+.travels .travels__list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 clamp(20px, 2.8vw, 42px);
+  align-items: baseline;
+  margin-top: clamp(16px, 3.6vh, 36px);
+}
+
+.travels__list button {
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: calc(var(--fit) * (clamp(20px, 2vw, 27px) + var(--weight) * clamp(20px, min(3.5vw, 6vh), 50px))) / 1.3 var(--font-display);
+  letter-spacing: -0.01em;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* The rest step back from the one being pointed at, as on the map */
+.travels__list li {
+  transition: opacity 200ms ease-out;
+}
+
+@media (hover: hover) {
+  .travels__list:has(button:hover) li:not(:has(button:hover)) {
+    opacity: 0.45;
+    transition-delay: 100ms;
+  }
+}
+
+.travels :is(.travels__name, .travels__key) {
+  position: relative;
+}
+
+/* Wraps as one, so the stroke is never split over two lines */
+.travels__key {
+  display: inline-block;
+}
+
+.travels :is(.travels__name, .travels__key) svg {
+  position: absolute;
+  right: 0;
+  bottom: -0.02em;
+  left: 0;
+  width: 100%;
+  height: 0.18em;
+  min-height: 8px;
+  stroke-width: 4px;
+}
+
+/* Uncovered from the left, since drawing it on stops short on names much wider than the drawing */
+.travels :is(.travels__name, .travels__key) path {
+  stroke: #c2304b;
+  stroke-dasharray: none;
+  animation: none;
+}
+
+.scene:not(.is-seen) :is(.travels__name, .travels__key) svg {
+  visibility: hidden;
+}
+
+/* The headline's lines are closer together, so its stroke hangs lower to clear the letters */
+.travels .travels__key svg {
+  bottom: -0.2em;
+}
+
+/* The key first, then the cities it's about */
+.is-seen .travels__key svg {
+  animation: pen-reveal 460ms 260ms cubic-bezier(0.55, 0.1, 0.35, 1) backwards;
+}
+
+.is-seen .travels__name svg {
+  animation: pen-reveal 420ms calc(860ms + var(--order) * 110ms) cubic-bezier(0.55, 0.1, 0.35, 1) backwards;
+}
+
+.travels__count {
+  font: 500 clamp(15px, 1.5vw, 19px) / 1 var(--font-text);
+  font-variant-numeric: tabular-nums;
+}
+
+/* What she had in the picked city: her prints, with their names, under its postmark */
+.travels__pile {
+  position: relative;
+  display: grid;
+  align-content: center;
+  box-sizing: border-box;
+  min-height: min(500px, 68vh);
+  /* Room for the postmark, which sticks up over the prints, or the bar cuts it off on a short window */
+  padding-top: 84px;
+  scroll-margin-bottom: 70px;
+}
+
+.prints {
+  --wide: min(150px, 19vh);
+  --across: 3;
+  position: relative;
+  width: calc(var(--wide) * var(--across) + 12px * (var(--across) - 1));
+  margin: 0 auto;
+}
+
+.prints[data-count='1'] {
+  --wide: min(250px, 34vh);
+  --across: 1;
+}
+
+.prints[data-count='2'] {
+  --wide: min(205px, 28vh);
+  --across: 2;
+}
+
+.prints:is([data-count='3'], [data-count='4']) {
+  --wide: min(176px, 21vh);
+  --across: 2;
+}
+
+.prints ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 12px;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.prints li {
+  width: var(--wide);
+  transform: rotate(var(--turn));
+  animation: prints-in 260ms calc(var(--order) * 35ms) var(--ease-paper) backwards;
+}
+
+@keyframes prints-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) rotate(calc(var(--turn) * -0.6));
+  }
+}
+
+.prints a {
+  display: block;
+  padding: 6px 6px 0;
+  background: #fff;
+  box-shadow: 0 3px 12px rgb(48 58 16 / 0.32);
+  transition: transform 220ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .prints a:hover {
+    transform: translateY(-5px);
+  }
+}
+
+.prints :is(img, .prints__none) {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  background: var(--milk);
+}
+
+.prints__none svg {
+  width: 46%;
+}
+
+.prints__name {
+  display: block;
+  overflow: hidden;
+  padding: 6px 1px 8px;
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.25;
+  text-align: center;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.prints__more {
+  margin: 14px 0 0;
+  font-size: 15px;
+  text-align: center;
+}
+
+/* Stamped over the first print's corner, its lines running off above the rest */
+.postmark {
+  position: absolute;
+  z-index: 1;
+  top: -82px;
+  left: -50px;
+  width: 206px;
+  color: #26412c;
+  opacity: 0.9;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+  transform: rotate(-7deg);
+  animation: stamped 200ms 200ms cubic-bezier(0.4, 0, 0.7, 1) backwards;
+}
+
+.postmark__lines {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+}
+
+.postmark text {
+  fill: currentColor;
+  font-family: var(--font-text);
+  font-weight: 700;
+  text-anchor: middle;
+}
+
+@keyframes stamped {
+  from {
+    opacity: 0;
+    transform: rotate(-2deg) scale(1.4);
+  }
+}
+
+/* 3. The usual */
+.usual {
+  background: #f5c9d0;
+}
+
+.usual .scene__inner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  gap: 32px 72px;
+  align-items: center;
+}
+
+.usual__cup {
+  position: relative;
+  width: min(clamp(150px, 19vw, 256px), 29vh);
+  min-width: 128px;
+  margin: 26px 0 0 8px;
+}
+
+.usual__cup svg {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* What the labels count, over them */
+.usual__cup p {
+  position: absolute;
+  top: 17%;
+  left: calc(84% + clamp(28px, 4vw, 58px) + 10px);
+  margin: 0;
+  font-size: 15px;
+  line-height: 1;
+  white-space: nowrap;
+}
+
+.is-seen .usual__cup p {
+  animation: fade-in 260ms 1.75s ease-out backwards;
+}
+
+/* Each part's label, on a line drawn out from where it is in the drink */
+.usual__cup li {
+  position: absolute;
+  top: var(--at);
+  left: 84%;
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1;
+  white-space: nowrap;
+  transform: translateY(-50%);
+}
+
+.usual__cup li::before {
+  content: '';
+  width: clamp(28px, 4vw, 58px);
+  height: 2px;
+  margin-right: 2px;
+  background: var(--ink);
+  transform-origin: 0 50%;
+}
+
+.usual__cup b {
+  font: 17px/1 var(--font-display);
+}
+
+.is-seen .usual__cup li {
+  animation: fade-in 260ms 1.75s ease-out backwards;
+}
+
+.is-seen .usual__cup li::before {
+  animation: line-out 380ms 1.6s var(--ease-out) backwards;
+}
+
+@keyframes line-out {
+  from {
+    transform: scaleX(0);
+  }
+}
+
+.usual__menu h3 {
+  margin: 0 0 6px;
+  font: 400 22px/1.2 var(--font-display);
+}
+
+.usual__menu a {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 16px;
+  align-items: center;
+  padding: min(9px, 1.05vh) 0;
+  border-bottom: 1px solid rgb(31 43 29 / 0.2);
+}
+
+.usual__what {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.usual__where {
+  grid-row: 2;
+  font-size: 14px;
+  line-height: 1.35;
+}
+
+.usual__menu .grade-bead {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+.usual__menu > p {
+  margin: 12px 0 0;
+  font-size: 14px;
+}
+
+/* 4. Grades */
+.grades {
+  background: var(--milk);
+}
+
+.scene .grades__top {
+  margin-top: 18px;
+  font: 400 clamp(19px, 2.1vw, 28px) / 1.3 var(--font-display);
+  text-wrap: balance;
+}
+
+.grades__top a {
+  text-decoration: underline;
+  text-decoration-thickness: 2px;
+  text-decoration-color: var(--pen);
+  text-underline-offset: 5px;
+}
+
+.grades__top + p {
+  margin: 10px 0 0;
+  font-size: clamp(16px, 1.4vw, 19px);
+  line-height: 1.45;
+}
+
+.grades ol {
+  --bead: min(clamp(23px, 4.6vw, 54px), 35vh / var(--tallest));
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  align-items: end;
+  margin-top: clamp(32px, 6vh, 64px);
+}
+
+.grades__stack {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 4px;
+  align-items: center;
+  min-height: calc(var(--bead) * 2);
+  padding-bottom: 10px;
+  border-bottom: 2px solid var(--ink);
+}
+
+.grades .grade-bead {
+  min-width: var(--bead);
+  height: var(--bead);
+  font-size: calc(var(--bead) * 0.46);
+  transition: transform 180ms var(--ease-out);
+}
+
+/* Two circled in a row keep out of each other's way */
+.grades__stack a:has(.grades__ring) {
+  margin: 6px 0;
+}
+
+/* The photo and name, on pointing at a bead: beside it, toward the middle, so the rest of its month stays
+   in view */
+.grades__peek {
+  position: absolute;
+  z-index: 4;
+  top: 50%;
+  left: calc(100% + 12px);
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: max-content;
+  max-width: 210px;
+  padding: 6px 12px 6px 6px;
+  border-radius: var(--radius-paper);
+  background: var(--paper);
+  box-shadow: var(--shadow-paper);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.25;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(-50%);
+  transition: opacity var(--fast) ease-out;
+}
+
+.grades li:nth-child(n + 7) .grades__peek {
+  right: calc(100% + 12px);
+  left: auto;
+}
+
+.grades__peek img {
+  flex: none;
+  width: 42px;
+  height: 56px;
+  object-fit: cover;
+}
+
+.grades__stack a:focus-visible .grades__peek {
+  opacity: 1;
+}
+
+@media (hover: hover) {
+  .grades__stack a:hover {
+    z-index: 5;
+  }
+
+  .grades__stack a:hover .grades__peek {
+    opacity: 1;
+  }
+}
+
+.grades__stack a {
+  position: relative;
+}
+
+/* Drawn once all the beads have landed */
+.grades__ring {
+  position: absolute;
+  z-index: 1;
+  --out: max(7px, var(--bead) * 0.2);
+  inset: calc(-1 * var(--out));
+  width: calc(100% + 2 * var(--out));
+  height: calc(100% + 2 * var(--out));
+  stroke-width: 3px;
+}
+
+.grades__ring path {
+  animation-delay: calc(480ms + var(--count) * 55ms);
+}
+
+.scene:not(.is-seen) .grades__ring path {
+  animation-play-state: paused;
+}
+
+@media (hover: hover) {
+  .grades__stack a:hover .grade-bead {
+    transform: scale(1.12);
+  }
+}
+
+.is-seen .grades__stack a {
+  animation: bead-drop 420ms calc(120ms + var(--order) * 55ms) cubic-bezier(0.35, 0, 0.45, 1.25) backwards;
+}
+
+@keyframes bead-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-34vh);
+  }
+  30% {
+    opacity: 1;
+  }
+}
+
+.grades__month {
+  display: block;
+  padding-top: 8px;
+  font-size: clamp(12px, 1.2vw, 16px);
+  text-align: center;
+}
+
+/* 5. Her words, written on the lines of the same ruled paper as her notes */
+.words {
+  background: var(--note-paper);
+}
+
+.words ul {
+  --rule: clamp(60px, min(9.6vw, 13.4vh), 122px);
+  max-width: 1000px;
+  margin-top: clamp(16px, 3vh, 36px);
+  background: repeating-linear-gradient(transparent 0 calc(var(--rule) - 2px), var(--rule-color) calc(var(--rule) - 2px) var(--rule));
+  /* Every word sits on the line, whatever its size: the line's height comes only from here */
+  font: 17px / var(--rule) var(--font-text);
+}
+
+.words li {
+  display: inline-block;
+  margin-right: clamp(26px, 4vw, 60px);
+  line-height: 0;
+  white-space: nowrap;
+  transform: translateY(calc(var(--rule) * 0.36));
+}
+
+.words__word {
+  font-family: var(--font-hand);
+  font-size: calc(clamp(30px, min(2.8vw, 5vh), 40px) + var(--weight) * clamp(30px, min(6vw, 9.4vh), 86px));
+  color: inherit;
+}
+
+.words li button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  line-height: 0;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.words li button:focus-visible {
+  outline: none;
+}
+
+/* Around the word, since the button is only as tall as its line, which is nothing */
+.words li button:focus-visible .words__word {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+.words li .words__word {
+  transition: color 200ms ease-out;
+}
+
+.words li button[aria-pressed='true'] .words__word {
+  color: var(--pen);
+}
+
+.words__count {
+  margin-left: 6px;
+  font-size: clamp(14px, 1.3vw, 17px);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+/* Written out, left to right */
+.is-seen.words li {
+  animation: write-on 420ms calc(120ms + var(--order) * 190ms) linear backwards;
+}
+
+@keyframes write-on {
+  from {
+    clip-path: inset(-120px 100% -60px -8px);
+  }
+  to {
+    clip-path: inset(-120px -8px -60px -8px);
+  }
+}
+
+/* Where she wrote the picked word, on the lines of the same page */
+.words__said {
+  --line: 1.34em;
+  max-width: 1000px;
+  margin: 14px 0 0;
+  font-size: clamp(24px, min(2.3vw, 3.9vh), 32px);
+}
+
+.words__lines {
+  display: grid;
+  min-height: calc(3 * var(--line));
+  background: linear-gradient(transparent calc(var(--line) - 1px), var(--rule-color) 0) 0 -0.24em / 100% var(--line);
+  font-family: var(--font-hand);
+  line-height: var(--line);
+}
+
+.words__lines > * {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+
+.words__room {
+  visibility: hidden;
+}
+
+.words__said mark {
+  background: none;
+  color: var(--pen);
+}
+
+/* The clip leaves room above and below for the tails of letters */
+.written {
+  display: inline-block;
+  line-height: 1;
+  animation: written linear backwards;
+}
+
+@keyframes written {
+  from {
+    clip-path: inset(-0.3em 100% -0.3em -0.1em);
+  }
+  to {
+    clip-path: inset(-0.3em -0.1em -0.3em -0.1em);
+  }
+}
+
+.scene:not(.is-seen) :is(.written, .words__from) {
+  animation-play-state: paused;
+}
+
+.words__lines .is-leaving {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 160ms ease-out;
+}
+
+/* Which matcha it's about, printed after it */
+.words__from {
+  margin-left: 6px;
+  font: 500 15px/1 var(--font-text);
+  vertical-align: 2px;
+  animation: fade-in 260ms ease-out backwards;
+}
+
+.words__lines a {
+  text-decoration: underline;
+  text-decoration-color: var(--rule-color);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+  transition: text-decoration-color var(--fast) ease-out;
+}
+
+@media (hover: hover) {
+  .words__lines a:hover {
+    text-decoration-color: currentColor;
+  }
+}
+
+.words__said figcaption {
+  display: flex;
+  gap: 14px;
+  align-items: center;
+  font: 500 15px/1.4 var(--font-text);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-soft);
+}
+
+.words__said figcaption button {
+  padding: 9px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: var(--ink);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* 6. Best */
+.best {
+  background: #256b32;
+  color: #fff;
+}
+
+.best .scene__inner {
+  display: grid;
+  gap: 40px 88px;
+  align-items: center;
+  justify-content: center;
+  justify-items: center;
+}
+
+.best h2 {
+  max-width: none;
+  text-align: center;
+}
+
+.best a {
+  display: grid;
+  justify-items: center;
+}
+
+.best ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 44px 64px;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.best__print {
+  position: relative;
+  display: block;
+  width: min(clamp(210px, 25vw, 340px), 40vh);
+  transform: rotate(-1.6deg);
+}
+
+.best li:nth-child(2) .best__print {
+  transform: rotate(1.9deg);
+}
+
+.best__tied .best__print {
+  width: min(clamp(190px, 20vw, 250px), 27vh);
+}
+
+.best__print img,
+.best__no-photo {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border: 10px solid #fff;
+  border-bottom-width: 44px;
+  background: var(--tier-wash) center / cover;
+  box-shadow: 0 12px 32px rgb(8 26 11 / 0.42);
+}
+
+.best__no-photo svg {
+  width: 46%;
+}
+
+.best__tape {
+  position: absolute;
+  z-index: 1;
+  top: -13px;
+  left: calc(50% - 52px);
+  width: 104px;
+  height: 28px;
+  background: rgb(222 236 190 / 0.72);
+  transform: rotate(-4deg);
+  clip-path: polygon(
+    0 8%, 4% 0, 8% 10%, 12% 0, 100% 0, 96% 12%, 100% 25%, 96% 40%, 100% 55%, 96% 70%, 100% 85%, 96% 100%,
+    0 100%, 4% 88%, 0 75%, 4% 60%, 0 45%, 4% 30%
+  );
+}
+
+.best__grade {
+  --circle-after: 420ms;
+  position: absolute;
+  right: -34px;
+  bottom: -22px;
+  padding: 10px 16px;
+  background: var(--note-paper);
+  border-radius: var(--radius-paper);
+  box-shadow: 0 2px 8px rgb(8 26 11 / 0.35);
+  transform: rotate(-5deg);
+}
+
+.scene:not(.is-seen) .best__grade path {
+  animation-play-state: paused;
+}
+
+.best__name {
+  margin-top: 30px;
+  font: clamp(22px, 2.6vw, 32px) / 1.15 var(--font-display);
+  text-align: center;
+}
+
+.best__drink {
+  max-width: 24ch;
+  margin-top: 8px;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+  text-align: center;
+}
+
+.best__city {
+  margin-top: 4px;
+  font-size: 17px;
+}
+
+.best blockquote {
+  max-width: 26ch;
+  margin: 0;
+  font: clamp(28px, 3.2vw, 42px) / 1.12 var(--font-hand);
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* One winner: what she said about it goes beside it */
+@media (min-width: 960px) {
+  .best .scene__inner:has(blockquote) {
+    grid-template-columns: auto minmax(0, 480px);
+    grid-template-rows: 1fr auto auto 1fr;
+    row-gap: 22px;
+    justify-items: start;
+  }
+
+  .best .scene__inner:has(blockquote) ul {
+    grid-row: 1 / -1;
+  }
+
+  .best .scene__inner:has(blockquote) :is(h2, blockquote) {
+    grid-row: 2;
+    grid-column: 2;
+    text-align: left;
+  }
+
+  .best .scene__inner:has(blockquote) blockquote {
+    grid-row: 3;
+  }
+}
+
+/* 7. The receipt, on tatami: rush weave edged in cloth */
+.counter {
+  background-color: #c9c68f;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='46' height='8'%3E%3Cpath fill='%23b9b67c' d='M0 3h46v1H0zM0 7h46v1H0z'/%3E%3Cpath fill='%23d6d3a0' d='M0 0h46v1H0zM0 4h46v1H0z'/%3E%3Cpath fill='%23a9a66c' fill-opacity='.55' d='M0 0h1.5v4H0zM23 4h1.5v4H23z'/%3E%3C/svg%3E");
+}
+
+/* The mat's cloth border, which the bar lies along */
+.counter::after,
+.counter .scene__top {
+  background: #1f4a2a url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='6' height='6'%3E%3Cpath stroke='%232c5838' d='M0 6L6 0M-1.5 1.5l3-3M4.5 7.5l3-3'/%3E%3C/svg%3E");
+  box-shadow: 0 0 6px rgb(31 43 29 / 0.55);
+}
+
+.counter::after {
+  content: '';
+  flex: none;
+  height: 40px;
+}
+
+.counter .scene__inner {
+  display: grid;
+  grid-template-columns: 372px 250px;
+  gap: 64px;
+  align-items: start;
+  justify-content: center;
+  padding-top: 44px;
+  padding-bottom: 84px;
+}
+
+/* Comes out from under a slot, which is all there is of the printer */
+.receipt {
+  position: relative;
+  min-width: 0;
+  /* Room for the shadow, cut off only at the slot */
+  clip-path: inset(0 -40px -60px -40px);
+}
+
+.receipt::before {
+  content: '';
+  position: absolute;
+  z-index: 1;
+  top: 0;
+  right: -10px;
+  left: -10px;
+  height: 7px;
+  border-radius: 4px;
+  background: var(--ink);
+}
+
+/* Thermal paper: a faint grain and a soft curl down each side */
+.receipt__paper {
+  --tooth: 7px;
+  position: relative;
+  padding: 38px 26px 30px;
+  background-color: #fdfcf6;
+  background-image:
+    linear-gradient(90deg, rgb(88 80 52 / 0.1), transparent 5% 95%, rgb(88 80 52 / 0.12)),
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.7 0.9' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 0.35 0 0 0 0 0.33 0 0 0 0 0.25 0 0 0 0.16 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 1px 1px rgb(52 46 18 / 0.35)) drop-shadow(0 10px 16px rgb(52 46 18 / 0.32));
+  font-variant-numeric: tabular-nums;
+}
+
+/* The torn edge */
+.receipt__paper::after {
+  content: '';
+  position: absolute;
+  right: 0;
+  bottom: calc(1px - var(--tooth));
+  left: 0;
+  height: var(--tooth);
+  background: conic-gradient(from -45deg at 50% 100%, #faf8f0 90deg, transparent 0) 0 0 / calc(var(--tooth) * 2) 100%;
+}
+
+.scene:not(.is-seen) .receipt__paper {
+  transform: translateY(-101%);
+}
+
+/* Fed out a few lines at a time, the way thermal printers do */
+.is-seen .receipt__paper {
+  animation: receipt-print var(--print) linear backwards;
+}
+
+@keyframes receipt-print {
+  from {
+    transform: translateY(-101%);
+    animation-timing-function: cubic-bezier(0.3, 0, 0.5, 1);
+  }
+  24% {
+    transform: translateY(-74%);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.5, 1);
+  }
+  52% {
+    transform: translateY(-41%);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.5, 1);
+  }
+  78% {
+    transform: translateY(-13%);
+    animation-timing-function: cubic-bezier(0.4, 0, 0.3, 1);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.receipt__head {
+  padding-bottom: 20px;
+  text-align: center;
+}
+
+.receipt__head h3 {
+  margin: 0;
+  font: 400 27px/1.1 var(--font-display);
+}
+
+.receipt__head p {
+  margin: 7px 0 0;
+  font-size: 14.5px;
+}
+
+/* A month is a heading over its own block, set apart by weight, a rule, and space; the entries under it have
+   no lines of their own */
+.receipt__month {
+  position: relative;
+  padding-bottom: 18px;
+}
+
+/* Creased where it was folded to fit in a pocket, always between two months so it doesn't cross any words */
+.receipt__month--creased {
+  margin-bottom: 14px;
+}
+
+.receipt__month--creased::after {
+  content: '';
+  position: absolute;
+  right: -26px;
+  bottom: -5px;
+  left: -26px;
+  height: 16px;
+  background: linear-gradient(transparent, rgb(88 80 52 / 0.1) 47%, rgb(255 255 255 / 0.95) 53%, transparent);
+}
+
+.receipt__month h4 {
+  margin: 0 0 6px;
+  padding: 0 0 5px;
+  border-bottom: 2px solid var(--ink);
+  font: 400 15px/1.2 var(--font-display);
+}
+
+.receipt__line {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 14px;
+  align-items: center;
+  padding: 5px 0;
+}
+
+.receipt__name {
+  font-size: 15.5px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.receipt__order {
+  overflow: hidden;
+  font-size: 13.5px;
+  line-height: 1.35;
+  color: var(--ink-soft);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.receipt__line .grade-bead {
+  grid-row: 1 / span 2;
+  grid-column: 2;
+}
+
+@media (hover: hover) {
+  .receipt__line:hover .receipt__name,
+  .usual__menu a:hover .usual__what,
+  .best a:hover .best__name {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+}
+
+.receipt__totals {
+  margin: 4px 0 0;
+  padding: 12px 0 14px;
+  border-top: 5px double var(--ink);
+  font-size: 15.5px;
+}
+
+.receipt__totals div {
+  display: flex;
+  justify-content: space-between;
+  padding: 2px 0;
+}
+
+.receipt__totals div:first-child {
+  font: 19px/1.4 var(--font-display);
+}
+
+.receipt__totals dd {
+  margin: 0;
+}
+
+.receipt__totals div:not(:first-child) dd {
+  font-weight: 700;
+}
+
+.receipt__code {
+  margin: 10px 0 0;
+}
+
+.receipt__code div {
+  display: flex;
+  gap: 2px;
+  height: 58px;
+}
+
+.receipt__code i {
+  flex: var(--bar) 1 0;
+  background: var(--tier);
+}
+
+.receipt__code figcaption {
+  margin-top: 8px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--ink-soft);
+  text-wrap: balance;
+}
+
+.receipt__open {
+  margin: 18px 0 0;
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.counter__side {
+  display: grid;
+  gap: 22px;
+  justify-items: start;
+  position: sticky;
+  top: calc(var(--bar) + 44px);
+}
+
+.counter__share {
+  display: grid;
+  place-items: center;
+  height: 46px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: var(--radius);
+  background: var(--ink);
+  font: 16px/1 var(--font-display);
+  color: #fff;
+  cursor: pointer;
+  transition: transform var(--fast) ease-out;
+}
+
+.counter__share span {
+  grid-area: 1 / 1;
+  transition: opacity var(--fast) ease-out;
+}
+
+.counter__share .is-off {
+  opacity: 0;
+}
+
+.counter__share:active {
+  transform: translateY(1px);
+}
+
+.counter__sum {
+  width: 250px;
+  margin: 0;
+  font: 700 20px/1.4 var(--font-text);
+  text-wrap: pretty;
+}
+
+/* The other years' receipts, rolled up to their first lines */
+.counter__other {
+  padding: 0;
+  border: 0;
+  background: none;
+  filter: drop-shadow(0 1px 1px rgb(52 46 18 / 0.35)) drop-shadow(0 5px 8px rgb(52 46 18 / 0.25));
+  font: 14px/1.4 var(--font-text);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  transform: rotate(-2.2deg);
+  transition: transform 260ms var(--ease-out);
+}
+
+.counter__other:nth-of-type(odd) {
+  transform: translateX(10px) rotate(1.8deg);
+}
+
+@media (hover: hover) {
+  .counter__other:hover {
+    transform: translateY(-3px);
+  }
+}
+
+.counter__stub {
+  --tooth: 6px;
+  display: block;
+  width: 142px;
+  padding: 14px 16px 22px;
+  background: #fdfcf6;
+  mask:
+    linear-gradient(#000 0 0) top / 100% calc(100% - var(--tooth) + 0.5px) no-repeat,
+    conic-gradient(from -45deg at 50% 100%, #000 90deg, transparent 0) bottom / calc(var(--tooth) * 2) var(--tooth) repeat-x;
+}
+
+.counter__stub b {
+  display: block;
+  font: 25px/1.2 var(--font-display);
+}
+
+@media (max-width: 959px) {
+  .whisked {
+    --bar: 58px;
+  }
+
+  .whisked__bar {
+    gap: 8px;
+  }
+
+  .scene__inner {
+    padding: 16px var(--gutter);
+  }
+
+  .usual .scene__inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 44px;
+  }
+
+  .opening__pile {
+    --print: min(clamp(98px, 17vw, 158px), 18vh);
+  }
+
+  /* From the top, so the list stays put when a city with more photos is picked */
+  .travels .scene__inner {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 72px;
+    margin-top: 0;
+  }
+
+  .travels__pile {
+    align-content: start;
+    min-height: 210px;
+    padding-top: 0;
+  }
+
+  .prints[data-count] {
+    --wide: min(28vw, 170px);
+    --across: 3;
+  }
+
+  .prints:is([data-count='1'], [data-count='2']) {
+    --wide: min(36vw, 200px);
+    --across: 2;
+  }
+
+  .prints[data-count='1'] {
+    --across: 1;
+  }
+
+  .prints__name {
+    font-size: 12px;
+  }
+
+  .postmark {
+    top: -64px;
+    left: -8px;
+    width: 160px;
+  }
+
+  .grades .grade-bead {
+    min-width: min(var(--bead), 7.2vw);
+    height: min(var(--bead), 7.2vw);
+    font-size: 11px;
+    letter-spacing: -0.04em;
+  }
+
+  .best__grade {
+    right: -18px;
+  }
+
+  /* A tie side by side, not one screen after another */
+  .best ul {
+    gap: 40px 20px;
+  }
+
+  .best__tied li {
+    width: min(42vw, 260px);
+  }
+
+  .best__tied .best__print {
+    width: min(37vw, 230px);
+  }
+
+  .best__tied .best__grade {
+    right: -12px;
+    bottom: -14px;
+    transform: rotate(-5deg) scale(0.54);
+    transform-origin: 100% 100%;
+  }
+
+  .best__tied .best__name {
+    font-size: 19px;
+  }
+
+  .best__tied .best__drink {
+    font-size: 15px;
+  }
+
+  .counter .scene__inner {
+    grid-template-columns: minmax(0, 372px);
+    gap: 40px;
+    padding: 32px clamp(26px, 8vw, 60px) 64px;
+  }
+
+  .counter__side {
+    position: static;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: start;
+  }
+
+  .counter__sum {
+    width: 100%;
+  }
+
+  .counter__share {
+    flex-basis: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .whisked * {
+    animation: none !important;
+    transition: none !important;
+  }
+
+  .scene:not(.is-seen) .receipt__paper {
+    transform: none;
+  }
+}

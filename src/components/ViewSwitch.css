@@ -10,6 +10,24 @@
   background: var(--paper);
   box-shadow: var(--shadow-float);
   transform: translateX(-50%);
+  transition:
+    transform 300ms var(--ease-out),
+    visibility 0s;
+}
+
+/* Out of the way of an open review */
+.view-switch--hidden {
+  visibility: hidden;
+  transform: translate(-50%, calc(100% + 24px));
+  transition:
+    transform var(--leave) var(--ease-in),
+    visibility 0s var(--leave);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .view-switch {
+    transition: none;
+  }
 }
 
 .view-switch button {

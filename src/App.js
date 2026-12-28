@@ -1,12 +1,15 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { countCities, hasPin, HOME_CITY, loadPlaces, matchesQuery, newestPlace, placesInPage } from './lib/places';
+import { Component, lazy, Suspense, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { countCities, findPlace, hasPin, HOME_CITY, loadPlaces, matchesQuery, newestPlace, placesInPage } from './lib/places';
 import { linkPlaces } from './lib/links';
+import { prefersReducedMotion, PUT_BACK, useExit } from './lib/motion';
 import useHashRoute, { formatHash } from './lib/useHashRoute';
 import useMediaQuery from './lib/useMediaQuery';
+import { whiskedYears } from './lib/whisked';
 import Masthead from './components/Masthead';
 import Toolbar from './components/Toolbar';
 import TierBoard, { TierBoardSkeleton } from './components/TierBoard';
 import PlaceNote from './components/PlaceNote';
+import { Backdrop } from './components/Backdrop';
 import ViewSwitch from './components/ViewSwitch';
 import Colophon from './components/Colophon';
 import './App.css';
@@ -15,11 +18,17 @@ import './App.css';
 const loadMap = () => import('./components/MatchaMap').catch(() => ({ default: MapMissing }));
 const MapMissing = () => <p className="page__map-missing">The map didn’t load. Reload the page to try again.</p>;
 const SITE_TITLE = document.title;
-const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const MatchaMap = lazy(loadMap);
+const loadWhisked = () => import('./components/Whisked');
+const Whisked = lazy(loadWhisked);
+const loadPhotoViewer = () => import('./components/PhotoViewer');
+const PhotoViewer = lazy(loadPhotoViewer);
 
 // How much of the map each kind of note covers, so the map can keep the pin above it
 const NOTE_COVER = { panel: 0.64, 'sheet-half': 0.56, sheet: 0 };
+const FOLDED_COVER = 0.12;
+// How long a note takes to leave, a little longer than its animations (PlaceNote.css)
+const NOTE_LEAVES = 340;
 
 export default function App() {
   // The page arrives with a short version of the list in it, which shows until the full reviews load
@@ -31,6 +40,11 @@ export default function App() {
   const [tiers, setTiers] = useState([]);
   // The review under the mouse in the list, which the map lights up
   const [hoveredSlug, setHoveredSlug] = useState(null);
+  const [hoveredCity, setHoveredCity] = useState(null);
+  // Whether the index of every city is open, which the map steps back for
+  const [browsing, setBrowsing] = useState(false);
+  // Whether the open note is folded down to a strip, to see the map
+  const [folded, setFolded] = useState(false);
   const { route, navigate, goBack } = useHashRoute();
   const isWide = useMediaQuery('(min-width: 960px)');
 
@@ -43,7 +57,7 @@ export default function App() {
 
   // Fetch the map's code once the list is showing, so the map is ready when it's wanted
   useEffect(() => {
-    if (places) (window.requestIdleCallback || setTimeout)(() => loadMap());
+    if (places) (window.requestIdleCallback || setTimeout)(() => loadMap().then(loadPhotoViewer).then(loadWhisked).catch(() => {}));
   }, [places]);
 
   const links = useMemo(() => linkPlaces((loaded && places) || []), [places, loaded]);
@@ -68,7 +82,9 @@ export default function App() {
       mapCounts: new Map(countCities(matches.filter(inTiers).filter(hasPin)).map(({ name, count }) => [name, count])),
     };
   }, [visible, matches, pickedTiers]);
-  const selected = (loaded && places.find((place) => place.slug === route.slug)) || null;
+  const selected = loaded ? findPlace(places, route.slug) : null;
+  const years = useMemo(() => (loaded ? whiskedYears(places) : []), [places, loaded]);
+  const whisked = route.whisked && (years.find(({ year }) => year === route.whisked) || years[0]);
   // With nothing filtered, the map opens on the home city rather than the whole world
   // (the map only uses this for its first view)
   const homePlaces = useMemo(
@@ -77,17 +93,24 @@ export default function App() {
   );
 
   // Previous and next follow the board's order, among the reviews showing. A review the filters
-  // leave out still has neighbors, so its note keeps its shape and steps into what's showing
+  // leave out still has neighbors, so its note keeps its shape and steps into what's showing.
+  // From a year's receipt, they follow the receipt
   const { prev, next } = useMemo(() => {
     if (!selected) return {};
+    if (whisked) {
+      const lines = [...new Set(whisked.matchas.map(({ place }) => place))];
+      const line = lines.indexOf(selected);
+      return line < 0 ? {} : { prev: lines[line - 1], next: lines[line + 1] };
+    }
     const at = places.indexOf(selected);
     return {
       prev: visible.filter((place) => places.indexOf(place) < at).pop(),
       next: visible.find((place) => places.indexOf(place) > at),
     };
-  }, [places, visible, selected]);
+  }, [places, visible, selected, whisked]);
 
-  const noteVariant = isWide ? 'panel' : route.view === 'map' ? 'sheet-half' : 'sheet';
+  const noteVariant = route.whisked ? 'sheet' : isWide ? 'panel' : route.view === 'map' ? 'sheet-half' : 'sheet';
+  const canFold = noteVariant !== 'sheet';
   const mapShowing = isWide || route.view === 'map';
   // Keep the map mounted once it has been shown, so switching back is instant
   const [mapMounted, setMapMounted] = useState(mapShowing);
@@ -95,20 +118,42 @@ export default function App() {
     if (mapShowing) setMapMounted(true);
   }, [mapShowing]);
 
-  const hrefFor = useCallback((place) => formatHash({ view: route.view, slug: place.slug }), [route.view]);
-  const open = useCallback(
+  const { view, whisked: receipts } = route;
+  const hrefFor = useCallback((place) => formatHash({ view, whisked: receipts, slug: place.slug }), [view, receipts]);
+  const openOnMap = useCallback(
     // Switching between reviews replaces the history entry, so Back closes the note
-    (place) => navigate({ view: route.view, slug: place.slug }, { replace: !!route.slug }),
-    [navigate, route.view, route.slug]
+    (place) => navigate({ view, whisked: receipts, slug: place.slug }, { replace: !!route.slug }),
+    [navigate, view, receipts, route.slug]
   );
-  const close = useCallback(() => goBack({ view: route.view, slug: null }), [goBack, route.view]);
+  // A folded note stays folded from pin to pin, but picking a review anywhere else is asking to read it
+  const open = useCallback(
+    (place) => {
+      setFolded(false);
+      openOnMap(place);
+    },
+    [openOnMap]
+  );
+  const close = useCallback(() => goBack({ view, whisked: receipts, slug: null }), [goBack, view, receipts]);
+  if (folded && (!route.slug || !canFold)) setFolded(false);
+
+  const openPhoto = useCallback((photo) => navigate({ view, whisked: receipts, slug: route.slug, photo }), [navigate, view, receipts, route.slug]);
+  const closePhoto = useCallback(() => goBack({ view, whisked: receipts, slug: route.slug }), [goBack, view, receipts, route.slug]);
+  const whiskedOpener = useRef(null);
+  const openWhisked = useCallback(() => {
+    whiskedOpener.current = document.activeElement;
+    navigate({ view, whisked: 'latest' });
+  }, [navigate, view]);
+  const closeWhisked = useCallback(() => goBack({ view: 'list', slug: null }), [goBack]);
 
   // The list keeps its scroll position on phones while the map is showing
   const listScroll = useRef(0);
-  const changeView = (view) => {
-    if (view === route.view) return;
-    if (route.view === 'list') listScroll.current = window.scrollY;
-    navigate({ view, slug: route.slug }, { replace: true });
+  const firstView = useRef(view);
+  const switched = useRef(false);
+  if (view !== firstView.current) switched.current = true;
+  const changeView = (nextView) => {
+    if (nextView === view) return;
+    if (view === 'list') listScroll.current = window.scrollY;
+    navigate({ view: nextView, slug: route.slug }, { replace: true });
   };
   // Picking a tier shows where it is, so it closes an open review, whose note covers the map. On
   // phones the map is its own view: a tier in the list opens it, and Back returns to the list
@@ -162,21 +207,35 @@ export default function App() {
   // The phone sheet covers the page, so the page shouldn't scroll or take focus behind it
   const pageRef = useRef(null);
   const sheetOpen = !!selected && noteVariant === 'sheet';
+  const pageCovered = sheetOpen || !!route.whisked;
   useEffect(() => {
-    if (!sheetOpen) return;
+    if (!pageCovered) return;
     const page = pageRef.current;
     page.inert = true;
-    document.body.style.overflow = 'hidden';
     return () => {
       page.inert = false;
+    };
+  }, [pageCovered]);
+  // Closing Whisked goes back to what opened it
+  useEffect(() => {
+    if (route.whisked) return;
+    whiskedOpener.current?.focus({ preventScroll: true });
+    whiskedOpener.current = null;
+  }, [route.whisked]);
+  const scrollLocked = pageCovered || !!(selected && route.photo);
+  useEffect(() => {
+    if (!scrollLocked) return;
+    document.body.style.overflow = 'hidden';
+    return () => {
       document.body.style.overflow = '';
     };
-  }, [sheetOpen]);
+  }, [scrollLocked]);
 
   // The open review names its browser tab, bookmark, and history entry
   useEffect(() => {
-    document.title = selected ? `${selected.name}, ${SITE_TITLE}` : SITE_TITLE;
-  }, [selected]);
+    const name = selected ? selected.name : route.whisked && 'Whisked';
+    document.title = name ? `${name}, ${SITE_TITLE}` : SITE_TITLE;
+  }, [selected, route.whisked]);
 
   // Closing a review puts focus back on its photo in the list, where a keyboard user left off
   const lastSlug = useRef(null);
@@ -188,6 +247,10 @@ export default function App() {
     lastSlug.current = route.slug;
   }, [route.slug]);
 
+  // Turning to a neighbor moves like a page; any other review lands on top of the last one
+  const turn = usePageTurn(selected, prev, next);
+  const photos = selected ? [selected, ...selected.earlier].filter((visit) => visit.photo) : [];
+  const photo = photos[route.photo - 1];
   const note = selected && (
     <PlaceNote
       key={selected.slug}
@@ -197,25 +260,54 @@ export default function App() {
       variant={noteVariant}
       prev={prev}
       next={next}
+      enter={turn}
+      folded={canFold && folded}
+      onFold={canFold ? setFolded : null}
       onNavigate={open}
       onClose={close}
       onShowOnMap={noteVariant === 'sheet' && hasPin(selected) ? () => navigate({ view: 'map', slug: selected.slug }, { replace: true }) : null}
+      onOpenPhoto={openPhoto}
+      photoOpen={!!photo}
     />
+  );
+  const notes = useExit(note, NOTE_LEAVES, { leavingFor: !selected ? 'close' : turn === 'next' ? 'next' : 'under' });
+  const backdrop = useExit(sheetOpen && <Backdrop key="backdrop" onClick={close} />, 240);
+  const viewer = useExit(
+    photo && <PhotoViewer key={`${selected.slug}-${route.photo}`} place={selected} visit={photo} number={route.photo} onClose={closePhoto} />,
+    PUT_BACK
+  );
+  const receiptsPage = useExit(
+    route.whisked && loaded && (
+      <Whisked
+        key="whisked"
+        years={years}
+        year={whisked?.year}
+        hrefFor={hrefFor}
+        onOpen={open}
+        onYear={(year) => navigate({ view, whisked: year }, { replace: true })}
+        onClose={closeWhisked}
+        covered={!!selected}
+      />
+    ),
+    240
   );
 
   return (
     <>
-      <div className={`page page--${route.view}`} ref={pageRef}>
+      <div className={`page page--${view}${switched.current ? ' page--switched' : ''}`} ref={pageRef}>
         <div className="page__masthead">
-          <Masthead places={places} hrefFor={hrefFor} onOpen={open} />
+          <Masthead places={places} hrefFor={hrefFor} onOpen={open} whiskedYear={years[0]?.year} onOpenWhisked={openWhisked} />
         </div>
         <Toolbar
+          places={places}
           cities={cities}
           total={matches.length}
           city={city}
           onCityChange={setCity}
           query={query}
           onQueryChange={setQuery}
+          onHoverCity={setHoveredCity}
+          onBrowse={setBrowsing}
         />
 
         <main className="page__board" ref={boardRef}>
@@ -235,7 +327,7 @@ export default function App() {
           ) : visible.length ? (
             <TierBoard
               places={visible}
-              selectedSlug={route.slug}
+              selectedSlug={selected ? selected.slug : route.slug}
               hrefFor={hrefFor}
               onOpen={open}
               showCity={!city}
@@ -262,44 +354,77 @@ export default function App() {
               </div>
             </div>
           )}
-          {places && <Colophon newest={loaded ? newestPlace(places) : null} />}
+          {places && <Colophon newest={loaded ? newestPlace(places) : null} onOpenWhisked={openWhisked} />}
         </main>
 
         <aside className="page__panel" aria-label="Map">
           <div className="page__map">
             {mapMounted && loaded && (
-              <Suspense fallback={null}>
-                <MatchaMap
-                  places={places}
-                  visibleIds={mapIds}
-                  cityCounts={mapCounts}
-                  listed={visible}
-                  tiers={pickedTiers}
-                  onToggleTier={toggleTier}
-                  homePlaces={homePlaces}
-                  selected={selected}
-                  active={mapShowing}
-                  coverFraction={selected ? NOTE_COVER[noteVariant] : 0}
-                  city={city}
-                  onCityChange={setCity}
-                  onShowAll={() => {
-                    setCity(null);
-                    setTiers([]);
-                  }}
-                  litSlug={hoveredSlug}
-                  onSelect={open}
-                  onBackgroundClick={() => selected && close()}
-                />
-              </Suspense>
+              <MapGuard>
+                <Suspense fallback={null}>
+                  <MatchaMap
+                    places={places}
+                    visibleIds={mapIds}
+                    cityCounts={mapCounts}
+                    listed={visible}
+                    tiers={pickedTiers}
+                    onToggleTier={toggleTier}
+                    homePlaces={homePlaces}
+                    selected={selected}
+                    active={mapShowing}
+                    coverFraction={!selected ? 0 : folded ? FOLDED_COVER : NOTE_COVER[noteVariant]}
+                    city={city}
+                    onCityChange={setCity}
+                    onShowAll={() => {
+                      setCity(null);
+                      setTiers([]);
+                      if (selected && canFold) setFolded(true);
+                    }}
+                    litSlug={hoveredSlug}
+                    litCity={hoveredCity}
+                    browsing={browsing}
+                    onSelect={openOnMap}
+                    // With the note folded away, the map is for looking around, so a stray click leaves it be
+                    onBackgroundClick={() => selected && !folded && close()}
+                  />
+                </Suspense>
+              </MapGuard>
             )}
-            {noteVariant === 'panel' && note}
+            {noteVariant === 'panel' && notes}
           </div>
         </aside>
       </div>
 
-      {noteVariant !== 'panel' && note}
-      {noteVariant === 'sheet' && selected && <div className="sheet-backdrop" onClick={close} />}
-      {!selected && <ViewSwitch view={route.view} onChange={changeView} />}
+      <Suspense fallback={null}>{receiptsPage}</Suspense>
+      {backdrop}
+      {noteVariant !== 'panel' && notes}
+      <Suspense fallback={null}>{viewer}</Suspense>
+      {!route.whisked && <ViewSwitch view={route.view} onChange={changeView} hidden={!!selected} />}
     </>
   );
+}
+
+// If something goes wrong in the map, the list carries on without it
+class MapGuard extends Component {
+  state = { broken: false };
+  static getDerivedStateFromError = () => ({ broken: true });
+  render() {
+    return this.state.broken ? <MapMissing /> : this.props.children;
+  }
+}
+
+// How the open review was reached from the last one: 'next' or 'prev' when it's a neighbor, however it was
+// asked for (a button, a key, or the browser's Back), and 'land' otherwise
+function usePageTurn(selected, prev, next) {
+  const [page, setPage] = useState({ slug: null, turn: 'land' });
+  const neighbors = useRef({});
+  const slug = selected?.slug || null;
+  if (page.slug !== slug) {
+    const { prev: before, next: after } = neighbors.current;
+    setPage({ slug, turn: !page.slug ? 'land' : after === slug ? 'next' : before === slug ? 'prev' : 'land' });
+  }
+  useLayoutEffect(() => {
+    neighbors.current = { prev: prev?.slug, next: next?.slug };
+  });
+  return page.turn;
 }

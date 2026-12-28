@@ -24,7 +24,7 @@
 
 /* Circled once the note has landed */
 .grade__circle path {
-  animation-delay: 420ms;
+  animation-delay: var(--circle-after, 420ms);
   animation-duration: 650ms;
 }
 
@@ -59,4 +59,34 @@
 
 .grade--small .grade__circle {
   stroke-width: 1.5px;
+}
+
+/* "D→B", when she changed her mind: the old grade a little fainter than the new one */
+.grade-text {
+  white-space: nowrap;
+}
+
+.grade-text__was {
+  opacity: 0.75;
+}
+
+.pen-arrow {
+  width: 0.62em;
+  height: 0.4em;
+  margin: 0 0.1em 0 0.08em;
+  stroke-width: 2.6px;
+  vertical-align: 0.16em;
+}
+
+/* A grade as the map shows it */
+.grade-bead {
+  display: inline-grid;
+  place-items: center;
+  box-sizing: border-box;
+  min-width: 26px;
+  height: 26px;
+  border-radius: 99px;
+  background: var(--tier);
+  font: 13px/1 var(--font-display);
+  color: var(--on-tier);
 }

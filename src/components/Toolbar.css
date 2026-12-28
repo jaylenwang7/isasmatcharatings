@@ -1,9 +1,9 @@
 /* Search and the city filter, under the masthead. Phones keep it stuck to the top */
 .toolbar {
+  position: relative;
+  z-index: 20;
   grid-area: toolbar;
   display: flex;
-  flex-wrap: wrap;
-  gap: 6px 0;
   align-items: center;
   /* Pull the city buttons' padding into the gutter, so their words line up with the title */
   margin-left: -10px;
@@ -12,9 +12,17 @@
   background: linear-gradient(var(--line), var(--line)) right bottom / calc(100% - 10px) 1px no-repeat;
 }
 
-/* Cities are words, and the one showing is underlined in Isa's pen */
+/* Cities are words, and the one showing is underlined in Isa's pen. The line never wraps: Toolbar.js works
+   out how many fit and hides the rest */
 .cities {
-  display: contents;
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  overflow-x: clip;
+}
+
+.city--past {
+  visibility: hidden;
 }
 
 .city {
@@ -34,7 +42,7 @@
   white-space: nowrap;
 }
 
-.city svg:not(.city__circle) {
+.city > svg:not(.pen-mark) {
   margin-right: 1px;
   color: var(--bridge);
 }
@@ -46,11 +54,28 @@
   font-variant-numeric: tabular-nums;
 }
 
-.city--more {
-  color: var(--ink-faint);
-  text-decoration: underline;
-  text-decoration-color: var(--line-strong);
-  text-underline-offset: 4px;
+/* The way to the rest, always at the end of the line */
+.city--all {
+  gap: 3px;
+  padding-right: 4px;
+  color: var(--ink);
+}
+
+.city__fold {
+  width: 17px;
+  height: 17px;
+  margin-top: 2px;
+  stroke-width: 2.6px;
+  transition: transform 220ms var(--ease-out);
+}
+
+.city__fold path {
+  stroke: currentColor;
+  animation: none;
+}
+
+.city--all[aria-expanded='true'] .city__fold {
+  transform: scaleY(-1);
 }
 
 /* Nothing here matches the search */
@@ -77,7 +102,7 @@
 .search {
   position: relative;
   display: flex;
-  flex: 0 0 210px;
+  flex: 0 0 clamp(140px, 14.6vw, 210px);
   align-items: center;
   min-width: 0;
   margin: 0 14px 0 10px;
@@ -137,13 +162,29 @@
   cursor: pointer;
 }
 
-/* Phones: one line, with the cities scrolling sideways and search behind a button */
+/* Where only one or two would fit, the line scrolls sideways instead */
+@media (max-width: 1239px) {
+  .cities {
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: 2px 24px 2px 0;
+    mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent);
+  }
+
+  .cities::-webkit-scrollbar {
+    display: none;
+  }
+
+  .city--past {
+    visibility: inherit;
+  }
+}
+
+/* Phones: search waits behind a button */
 @media (max-width: 959px) {
   .toolbar {
     position: sticky;
-    z-index: 20;
     top: 0;
-    flex-wrap: nowrap;
     gap: 6px;
     height: var(--toolbar-h);
     margin: 0 calc(-1 * var(--gutter));
@@ -153,34 +194,34 @@
   }
 
   .cities {
-    display: flex;
-    flex: 1;
-    min-width: 0;
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    margin-left: 0;
-    padding: 2px 40px 2px 4px;
-    mask-image: linear-gradient(to right, #000 calc(100% - 48px), transparent);
+    padding-left: 4px;
+    transition:
+      opacity 200ms ease-out 80ms,
+      visibility 0s;
   }
 
-  .cities::-webkit-scrollbar {
-    display: none;
+  .city--all {
+    margin-right: calc(var(--gutter) - 6px);
+    transition:
+      opacity 200ms ease-out 80ms,
+      visibility 0s;
   }
 
   .search {
     flex-basis: 36px;
     margin: 0;
     cursor: pointer;
+    transition: flex-basis 260ms var(--ease-out);
   }
 
   .search input::placeholder {
     color: transparent;
   }
 
+  /* Wide enough that the line and its button shrink away to nothing beside it */
   .search:focus-within,
   .search--filled {
-    flex-basis: calc(100% - var(--gutter));
+    flex: 1 0 calc(100% - var(--gutter));
   }
 
   .search:focus-within input::placeholder,
@@ -188,8 +229,21 @@
     color: var(--ink-faint);
   }
 
-  .search:focus-within + .cities,
-  .search--filled + .cities {
-    display: none;
+  /* The search field opens over the cities, which step aside */
+  .search:is(:focus-within, .search--filled) ~ :is(.cities, .city--all) {
+    visibility: hidden;
+    opacity: 0;
+    transition:
+      opacity 100ms ease-out,
+      visibility 0s 100ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .city__fold,
+  .search,
+  .cities,
+  .city--all {
+    transition: none;
   }
 }

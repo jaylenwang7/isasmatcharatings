@@ -86,3 +86,10 @@ export const BridgeIcon = (props) => (
     <path d="M2 16h20M6 7v9M18 7v9M2 9c2 0 3 0 4-2 2 5 10 5 12 0 1 2 2 2 4 2M10 10.6V16M14 10.6V16" />
   </Icon>
 );
+
+// A pointer, as phone maps use for "where am I"
+export const LocateIcon = (props) => (
+  <Icon {...props}>
+    <path d="M20 4L4 10.5l7 2.5 2.5 7L20 4z" />
+  </Icon>
+);

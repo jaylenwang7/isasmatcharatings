@@ -103,6 +103,12 @@
     display: none;
   }
 
+  /* Whichever one comes up fades in, but not when the page first opens */
+  .page--switched.page--list :is(.page__board, .page__masthead),
+  .page--switched.page--map .page__panel {
+    animation: fade-in 220ms ease-out backwards;
+  }
+
   .page__panel {
     position: relative;
     height: calc(100dvh - var(--toolbar-h));

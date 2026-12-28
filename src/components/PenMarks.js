@@ -49,3 +49,18 @@ export const PenCross = ({ className = '' }) => (
     <path pathLength="1" d="M18.5 5.5C14 9.5 9.5 14 5 19" />
   </svg>
 );
+
+// A quick arrow between an old grade and a new one, sized to the writing around it
+export const PenArrow = ({ className = '' }) => (
+  <svg className={`pen-mark pen-arrow ${className}`} viewBox="0 0 31 20" aria-hidden="true">
+    <path pathLength="1" d="M2.5 11c8-1 16-1.4 25-1" />
+    <path pathLength="1" d="M19.5 3c3 2.4 5.6 4.6 8.4 7-3 2-5.8 4.4-8.2 7.2" />
+  </svg>
+);
+
+// A fold in the page: down to tuck a note away, up to open it again
+export const PenFold = ({ className = '' }) => (
+  <svg className={`pen-mark ${className}`} viewBox="0 0 24 24" aria-hidden="true">
+    <path pathLength="1" d="M4.5 8.8c2.8 2.3 5.1 4.5 7.3 7 2.4-2.7 4.9-5 7.9-7.3" />
+  </svg>
+);

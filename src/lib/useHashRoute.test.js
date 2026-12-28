@@ -97,3 +97,20 @@ describe('useHashRoute', () => {
 it('opens the list for a mangled link', () => {
   expect(parseHash('#/list/100%')).toEqual({ view: 'list', slug: null });
 });
+
+describe('photo and Whisked links', () => {
+  it.each([
+    ['#/list/haan-coffee/photo', { view: 'list', slug: 'haan-coffee', photo: 1 }],
+    ['#/map/haan-coffee/photo-2', { view: 'map', slug: 'haan-coffee', photo: 2 }],
+    ['#/whisked/latest', { view: 'list', slug: null, whisked: 'latest' }],
+    ['#/whisked/2026/haan-coffee', { view: 'list', slug: 'haan-coffee', whisked: '2026' }],
+    ['#/whisked/latest/haan-coffee/photo', { view: 'list', slug: 'haan-coffee', photo: 1, whisked: 'latest' }],
+  ])('%s reads and writes the same', (hash, route) => {
+    expect(parseHash(hash)).toEqual(route);
+    expect(formatHash(route)).toBe(hash);
+  });
+
+  it('opens the newest year without one in the link', () => {
+    expect(parseHash('#/whisked')).toEqual({ view: 'list', slug: null, whisked: 'latest' });
+  });
+});

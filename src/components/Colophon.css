@@ -15,3 +15,10 @@
   margin-top: 8px;
   color: var(--ink-faint);
 }
+
+.colophon a {
+  color: var(--ink);
+  text-decoration-color: var(--pen);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 3px;
+}

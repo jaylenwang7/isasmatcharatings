@@ -96,6 +96,37 @@
   color: var(--ink-faint);
 }
 
+/* Like the city line's button to the rest (Toolbar.css) */
+.tier__fold {
+  display: inline-flex;
+  gap: 4px;
+  align-items: center;
+  min-height: 44px;
+  margin: 8px 0 -10px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 500 15px var(--font-text);
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.tier__fold svg {
+  width: 17px;
+  height: 17px;
+  margin-top: 2px;
+  stroke-width: 2.6px;
+}
+
+.tier__fold[aria-expanded='true'] svg {
+  transform: scaleY(-1);
+}
+
+.tier__fold path {
+  stroke: currentColor;
+  animation: none;
+}
+
 .tier__places {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(var(--tile-w), 1fr));
@@ -119,6 +150,16 @@
   aspect-ratio: 3 / 4;
   border-radius: var(--radius-paper);
   background: var(--tier-wash);
+}
+
+/* A tap presses the photo into the page */
+.tile__photo {
+  transition: transform 220ms var(--ease-out);
+}
+
+.tile:active .tile__photo {
+  transform: scale(0.975);
+  transition-duration: 80ms;
 }
 
 .tile__photo img,
@@ -152,7 +193,8 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .photo--fades {
+  .photo--fades,
+  .tile__photo {
     transition: none;
   }
 }

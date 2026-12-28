@@ -5,7 +5,66 @@
   display: flex;
   flex-direction: column;
   transform: rotate(var(--tilt));
-  animation: note-land 560ms cubic-bezier(0.2, 0.9, 0.25, 1) both;
+  /* Folding it away changes its height (see note--folded) */
+  transition:
+    height var(--paper-time) var(--ease-paper),
+    transform var(--paper-time) var(--ease-paper);
+}
+
+.note--enter-land {
+  animation: note-land 560ms var(--ease-paper) backwards;
+}
+
+/* Turning to the next review slides this page off the pile, with the next one already lying under it.
+   Turning back slides the last page on again */
+.note--enter-next,
+.note--enter-prev {
+  --circle-after: 260ms;
+}
+
+.note--enter-prev {
+  --over: 1;
+  animation: page-on 420ms var(--ease-paper) backwards;
+}
+
+.note--leaving {
+  pointer-events: none;
+}
+
+.note--leave-next {
+  --over: 2;
+  animation: page-off 320ms cubic-bezier(0.45, 0.05, 0.75, 0.6) forwards;
+}
+
+.note--leave-close {
+  animation: note-leave var(--leave) var(--ease-in) forwards;
+}
+
+@keyframes page-off {
+  60% {
+    opacity: 1;
+  }
+  to {
+    opacity: 0;
+    transform: translate(-46%, 10px) rotate(calc(var(--tilt) - 7deg));
+  }
+}
+
+@keyframes page-on {
+  from {
+    opacity: 0;
+    transform: translate(-46%, 10px) rotate(calc(var(--tilt) - 7deg));
+  }
+  45% {
+    opacity: 1;
+  }
+}
+
+@keyframes note-leave {
+  to {
+    opacity: 0;
+    transform: translateY(48px) rotate(calc(var(--tilt) - 1.5deg));
+  }
 }
 
 .note:focus {
@@ -15,11 +74,11 @@
 /* On wide screens the note lies on the lower part of the map */
 .note--panel {
   position: absolute;
-  z-index: 1;
+  z-index: calc(1 + var(--over, 0));
   right: 20px;
   bottom: 20px;
   left: 20px;
-  height: 64%;
+  height: calc(64% - var(--drag, 0px));
 }
 
 /* On phones it slides up over the page, or over half the map in map view */
@@ -28,7 +87,7 @@
   --tilt: -0.4deg;
   --pad: 20px;
   position: fixed;
-  z-index: 50;
+  z-index: calc(50 + var(--over, 0));
   right: 10px;
   bottom: 10px;
   left: 10px;
@@ -36,9 +95,119 @@
 }
 
 .note--sheet-half {
-  height: 56dvh;
+  height: calc(56dvh - var(--drag, 0px));
   /* Leaves the map's credit showing below it */
   bottom: 24px;
+}
+
+/* From a year's receipt on wide screens, the note lies in the middle of the page */
+@media (min-width: 960px) {
+  .note--sheet {
+    right: auto;
+    bottom: 24px;
+    left: calc(50% - 235px);
+    width: 470px;
+    max-height: calc(100dvh - 48px);
+  }
+}
+
+/* Folded down to a strip with the café's name, to see the map */
+.note--folded {
+  --tilt: -0.3deg;
+  height: calc(58px - var(--drag, 0px));
+}
+
+.note--dragging {
+  transition: none;
+  user-select: none;
+}
+
+.note__grip {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  height: 34px;
+  touch-action: none;
+}
+
+.note__strip {
+  position: absolute;
+  z-index: 2;
+  inset: 0 0 auto;
+  display: flex;
+  gap: 8px;
+  align-items: baseline;
+  width: 100%;
+  height: 58px;
+  padding: 18px 100px 0 16px;
+  border: 0;
+  background: none;
+  font: 700 16px/1.3 var(--font-text);
+  color: var(--ink);
+  text-align: left;
+  white-space: nowrap;
+  opacity: 0;
+  visibility: hidden;
+  cursor: pointer;
+  touch-action: none;
+  transition:
+    opacity var(--fast) ease-out,
+    visibility 0s var(--fast);
+}
+
+.note--folded .note__strip {
+  opacity: 1;
+  visibility: visible;
+  transition:
+    opacity 220ms ease-out 140ms,
+    visibility 0s;
+}
+
+.note__strip .grade {
+  flex: none;
+  align-self: center;
+  margin: -14px 4px 0 0;
+  width: 36px;
+  height: 30px;
+}
+
+.note__strip .grade__mark {
+  font-size: 27px;
+}
+
+.note__strip .grade__circle path {
+  animation: none;
+}
+
+.note__strip-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.note__strip-city {
+  flex: none;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--ink-soft);
+}
+
+.note__strip:focus-visible {
+  outline-offset: -4px;
+}
+
+.note__strip:hover .note__strip-name {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.note--folded .note__button {
+  background: none;
+}
+
+.note--folded .note__scroll {
+  opacity: 0;
+  transition-duration: var(--fast);
 }
 
 @keyframes note-land {
@@ -87,11 +256,61 @@
   pointer-events: none;
 }
 
-.note__close {
+.note__ring svg {
   position: absolute;
-  z-index: 2;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* A fresh ring: wet and dark at the rim first, then it spreads a little and dries to the stain that stays */
+.note__ring--waiting {
+  opacity: 0;
+}
+
+.note__ring--soaking .note__ring-dry {
+  animation: ring-dry 2200ms cubic-bezier(0.3, 0, 0.3, 1) both;
+}
+
+.note__ring-wet {
+  color: #5f7d28;
+  animation: ring-wet 2200ms ease-out both;
+}
+
+@keyframes ring-wet {
+  from {
+    opacity: 0;
+    transform: scale(0.955);
+  }
+  22% {
+    opacity: 0.85;
+  }
+  to {
+    opacity: 0;
+    transform: scale(1.012);
+  }
+}
+
+@keyframes ring-dry {
+  from,
+  18% {
+    opacity: 0;
+    transform: scale(0.965);
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.note__buttons {
+  position: absolute;
+  z-index: 3;
   top: 8px;
   right: 8px;
+  display: flex;
+}
+
+.note__button {
   display: grid;
   place-items: center;
   width: 40px;
@@ -103,19 +322,30 @@
   cursor: pointer;
 }
 
-.note__close svg {
+.note__button svg {
   width: 22px;
   height: 22px;
   stroke-width: 2.2px;
 }
 
-.note__close path {
+.note__button path {
   stroke: var(--ink-soft);
   animation: none;
+  transition: stroke var(--fast) ease-out;
 }
 
-.note__close:hover path {
-  stroke: var(--pen);
+@media (hover: hover) {
+  .note__button:hover path {
+    stroke: var(--pen);
+  }
+}
+
+.note__fold svg {
+  transition: transform var(--paper-time) var(--ease-paper);
+}
+
+.note--folded .note__fold svg {
+  transform: rotate(180deg);
 }
 
 .note__scroll {
@@ -130,6 +360,7 @@
   padding: var(--pad);
   scrollbar-width: thin;
   scrollbar-color: rgb(32 48 28 / 0.22) transparent;
+  transition: opacity 260ms ease-out;
 }
 
 /* On a short note, Previous and Next sit at the bottom of the page */
@@ -173,6 +404,41 @@
   transform: rotate(1.8deg);
 }
 
+/* The print is taped down at the top, so pointed at it only lifts by its free bottom edge. Picked up for a
+   closer look (PhotoViewer.js), it comes away from the tape, which is pressed back down when it returns */
+.note__photo-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: zoom-in;
+  transform: perspective(620px);
+  transform-origin: 50% 0;
+  transition: transform 320ms var(--ease-out);
+}
+
+.note__photo-open img {
+  transition: box-shadow 320ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .note__photo-open:hover {
+    transform: perspective(620px) rotateX(-7deg);
+  }
+
+  .note__photo-open:hover img {
+    box-shadow:
+      0 0 0 1px rgb(32 48 28 / 0.08),
+      0 16px 18px -8px rgb(32 48 28 / 0.36);
+  }
+}
+
+/* While it's up, its place on the page is empty but for the tape */
+[data-photo].is-lifted {
+  visibility: hidden;
+}
+
 .note__photo img,
 .note__no-photo {
   display: block;
@@ -214,6 +480,14 @@
     0 8%, 4% 0, 8% 10%, 12% 0, 100% 0, 96% 12%, 100% 25%, 96% 40%, 100% 55%, 96% 70%, 100% 85%, 96% 100%,
     0 100%, 4% 88%, 0 75%, 4% 60%, 0 45%, 4% 30%
   );
+  transition:
+    transform 260ms var(--ease-out),
+    opacity 160ms ease-out;
+}
+
+.note__photo:has(.is-lifted) .note__tape {
+  opacity: 0;
+  transform: translateX(-50%) translateY(-10px) rotate(-19deg);
 }
 
 /* The grade is written over the photo's bottom corner */
@@ -222,6 +496,28 @@
   right: -30px;
   bottom: -26px;
   transform: rotate(-4deg);
+  pointer-events: none;
+}
+
+/* The grade it used to have, along the print's white strip and into the circled one */
+.note__was {
+  position: absolute;
+  right: calc(100% - 4px);
+  bottom: 13px;
+  font: 40px/1 var(--font-hand);
+  color: var(--pen);
+  white-space: nowrap;
+  transform: rotate(-3deg);
+}
+
+.note__was .pen-arrow {
+  margin-left: 0.12em;
+  stroke-width: 2px;
+}
+
+.note__was .pen-arrow path {
+  animation-delay: 300ms;
+  animation-duration: 260ms;
 }
 
 .note__info {
@@ -336,6 +632,105 @@
   border-top: 1px dashed var(--line-strong);
   font-size: 12.5px;
   color: var(--ink-faint);
+}
+
+.note__visit {
+  display: block;
+}
+
+/* Earlier visits, under the latest one: smaller, and without the tape and the cup ring */
+.note__earlier {
+  margin-top: 6px;
+}
+
+.note__divider {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.note__divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: var(--line);
+}
+
+.visit {
+  display: flow-root;
+  padding: 12px 0 18px;
+}
+
+.visit + .visit {
+  border-top: 1px dashed var(--line-strong);
+}
+
+.visit__photo {
+  float: right;
+  width: 84px;
+  margin: 2px 2px 10px 16px;
+  padding: 0;
+  border: 0;
+  background: none;
+  transform: rotate(2.5deg);
+  cursor: zoom-in;
+  transition: transform 260ms var(--ease-out);
+}
+
+@media (hover: hover) {
+  .visit__photo:hover {
+    transform: translateY(-2px) rotate(1deg);
+  }
+}
+
+.visit__photo img {
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  object-fit: cover;
+  border: 4px solid #fff;
+  border-bottom-width: 12px;
+  box-shadow:
+    0 0 0 1px rgb(32 48 28 / 0.08),
+    0 2px 6px rgb(32 48 28 / 0.18);
+}
+
+.visit__date {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  margin: 0;
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--ink-soft);
+}
+
+.visit__date .grade--small {
+  width: 38px;
+  height: 32px;
+}
+
+.visit__date .grade--small .grade__mark {
+  font-size: 28px;
+}
+
+.visit__ordered {
+  margin: 2px 0 8px;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.35;
+}
+
+.visit__ordered .note__label {
+  font-weight: 400;
+}
+
+.visit .notes {
+  --rule: 27px;
+  font-size: 22px;
 }
 
 /* Isa's notes, handwritten on ruled lines */
@@ -566,17 +961,24 @@
   z-index: 49;
   inset: 0;
   background: rgb(29 42 30 / 0.4);
-  animation: fade-in 200ms ease-out both;
+  animation: fade-in 220ms ease-out backwards;
 }
 
-@keyframes fade-in {
-  from {
-    opacity: 0;
-  }
+.sheet-backdrop--leaving {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--leave) ease-out;
 }
 
 @media (prefers-reduced-motion: reduce) {
   .note {
-    animation: fade-in 150ms ease-out both;
+    animation: fade-in 150ms ease-out backwards;
+    transition: none;
+  }
+
+  .note__photo-open,
+  .visit__photo,
+  .note__fold svg {
+    transition: none;
   }
 }

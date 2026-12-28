@@ -1,11 +1,21 @@
 import { useCallback, useEffect, useState } from 'react';
 
-// The view and the open review live in the URL hash (#/map/haan-coffee), so a review
-// can be shared as a link and the Back button closes it
+// Where the page is lives in the URL hash, so anything can be shared as a link and Back closes it:
+//   #/map/haan-coffee            the map or the list, and the open review
+//   #/list/haan-coffee/photo     its photo, up close (photo-2 is the one before, and so on)
+//   #/whisked/2026/haan-coffee   a year's receipt, and a review opened from it
 
 export function parseHash(hash) {
-  const [view, slug] = hash.replace(/^#\/?/, '').split('/');
-  return { view: view === 'map' ? 'map' : 'list', slug: slug ? decode(slug) : null };
+  const [first, ...rest] = hash.replace(/^#\/?/, '').split('/');
+  const whisked = first === 'whisked' ? { whisked: (/^(\d{4}|latest)$/.test(rest[0]) && rest.shift()) || 'latest' } : null;
+  const [slug, photo] = rest;
+  const number = slug && photo?.match(/^photo(?:-(\d+))?$/);
+  return {
+    view: first === 'map' ? 'map' : 'list',
+    slug: slug ? decode(slug) : null,
+    ...(number && { photo: Number(number[1] || 1) }),
+    ...whisked,
+  };
 }
 
 // A mangled link ("#/list/100%") should open the list, not crash the page
@@ -17,8 +27,10 @@ function decode(slug) {
   }
 }
 
-export function formatHash({ view, slug }) {
-  if (slug) return `#/${view}/${encodeURIComponent(slug)}`;
+export function formatHash({ view, slug, photo, whisked }) {
+  const base = whisked ? `whisked/${whisked}` : view;
+  if (slug) return `#/${base}/${encodeURIComponent(slug)}${photo ? `/photo${photo > 1 ? `-${photo}` : ''}` : ''}`;
+  if (whisked) return `#/${base}`;
   return view === 'map' ? '#/map' : '#/';
 }
 

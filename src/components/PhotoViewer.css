@@ -1,0 +1,126 @@
+/* The print, held up over the dimmed page */
+.viewer {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  border: 0;
+  background: none;
+  cursor: zoom-out;
+}
+
+.viewer::backdrop {
+  background: rgb(24 34 24 / 0.72);
+  animation: fade-in 300ms ease-out backwards;
+}
+
+.viewer--leaving::backdrop {
+  opacity: 0;
+  transition: opacity 260ms ease-out;
+}
+
+.viewer__print {
+  --edge: 12px;
+  --strip: 46px;
+  position: relative;
+  width: min(100vw - 24px, 900px, (100dvh - 84px - var(--strip)) * var(--ratio) + 2 * var(--edge));
+  margin: 0;
+  padding: var(--edge) var(--edge) 0;
+  border-radius: var(--radius-paper);
+  background: #fff;
+  box-shadow: 0 18px 50px rgb(10 16 10 / 0.4);
+  cursor: auto;
+}
+
+.viewer__window {
+  overflow: hidden;
+  aspect-ratio: var(--ratio);
+  cursor: zoom-in;
+  touch-action: none;
+  user-select: none;
+}
+
+.viewer__window:focus {
+  outline: none;
+}
+
+.viewer__window--zoomed {
+  cursor: zoom-out;
+}
+
+.viewer__window img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  background: center / cover;
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.viewer__print figcaption {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--strip);
+  padding: 0 4px 2px;
+  font-size: 13.5px;
+  color: var(--ink-soft);
+}
+
+.viewer__name {
+  font-weight: 700;
+  color: var(--ink);
+}
+
+.viewer__close {
+  position: absolute;
+  top: max(12px, env(safe-area-inset-top));
+  right: 12px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: rgb(255 254 250 / 0.95);
+  cursor: pointer;
+  animation: fade-in 260ms ease-out 160ms backwards;
+}
+
+.viewer--leaving .viewer__close {
+  opacity: 0;
+}
+
+.viewer__close svg {
+  width: 23px;
+  height: 23px;
+  stroke-width: 2.2px;
+}
+
+.viewer__close path {
+  stroke: var(--ink-soft);
+  animation: none;
+  transition: stroke var(--fast) ease-out;
+}
+
+@media (hover: hover) {
+  .viewer__close:hover path {
+    stroke: var(--pen);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewer::backdrop,
+  .viewer__close {
+    animation: none;
+  }
+}

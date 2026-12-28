@@ -37,17 +37,6 @@
   text-underline-offset: 3px;
 }
 
-/* The drawing leans in from the right, spanning the title and intro */
-.masthead__art {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  align-self: center;
-  width: 92px;
-  height: auto;
-  margin-right: 8px;
-  transform: rotate(8deg);
-}
-
 @media (max-width: 959px) {
   .masthead {
     column-gap: 12px;
@@ -56,12 +45,5 @@
 
   .masthead__intro {
     font-size: 15px;
-  }
-
-  .masthead__art {
-    grid-row: 1;
-    align-self: end;
-    width: 54px;
-    margin-right: 4px;
   }
 }
