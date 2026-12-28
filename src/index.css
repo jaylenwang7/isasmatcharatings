@@ -146,8 +146,9 @@ img {
   max-width: 100%;
 }
 
+/* See-through, so a line doesn't hide the tails of the letters above it, and white words stay readable */
 ::selection {
-  background: #f8d5db;
+  background: rgb(223 79 104 / 0.3);
 }
 
 .visually-hidden {
